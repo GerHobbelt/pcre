@@ -169,6 +169,9 @@ library. They are also documented in the pcre2build man page.
   versions of all the relevant libraries are available for linking. See also
   "Shared libraries" below.
 
+  Shared libraries are compiled with symbol versioning enabled on platforms that
+  support this, but this can be disabled by adding --disable-symvers.
+
 . By default, only the 8-bit library is built. If you add --enable-pcre2-16 to
   the "configure" command, the 16-bit library is also built. If you add
   --enable-pcre2-32 to the "configure" command, the 32-bit library is also
@@ -863,6 +866,7 @@ The distribution should contain the files listed below.
   src/pcre2_maketables.c     ) sources for the functions in the library,
   src/pcre2_match.c          )   and some internal functions that they use
   src/pcre2_match_data.c     )
+  src/pcre2_match_next.c     )
   src/pcre2_newline.c        )
   src/pcre2_ord2utf.c        )
   src/pcre2_pattern_info.c   )
@@ -956,14 +960,18 @@ The distribution should contain the files listed below.
   testdata/testoutput*     expected test results
   testdata/grep*           input and output for pcre2grep tests
   testdata/*               other supporting test files
+  src/libpcre2-8.sym       )
+  src/libpcre2-16.sym      ) symbol version scripts for the GNU and Sun linkers
+  src/libpcre2-32.sym      )
+  src/libpcre2-posix.sym   )
 
 (D) Auxiliary files for CMake support
 
   cmake/COPYING-CMAKE-SCRIPTS
   cmake/FindEditline.cmake
   cmake/FindReadline.cmake
-  cmake/pcre2-config-version.cmake.in
   cmake/pcre2-config.cmake.in
+  cmake/PCRE2CheckLinkerFlag.cmake
   src/config-cmake.h.in
   CMakeLists.txt
 
@@ -976,9 +984,8 @@ The distribution should contain the files listed below.
 
 (F) Auxiliary files for building PCRE2 using other build systems
 
-  BUILD.bazel             )
-  MODULE.bazel            ) files used by the Bazel build system
-  WORKSPACE.bazel         )
+  BUILD.bazel             ) files used by the Bazel
+  MODULE.bazel            )   build system
   build.zig               file used by zig's build system
 
 (G) Auxiliary files for building PCRE2 under OpenVMS
@@ -988,7 +995,7 @@ The distribution should contain the files listed below.
   vms/pcre2.h_patch       )
   vms/stdint.h            )
 
-==============================
-Last updated: 18 December 2024
-==============================
+===========================
+Last updated: 08 April 2025
+===========================
 

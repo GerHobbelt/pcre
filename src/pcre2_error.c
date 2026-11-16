@@ -95,7 +95,7 @@ static const unsigned char compile_error_texts[] =
   "a relative value of zero is not allowed\0"
   "conditional subpattern contains more than two branches\0"
   "atomic assertion expected after (?( or (?(?C)\0"
-  "digit expected after (?+ or (?-\0"
+  "digit expected after (?+\0"
   /* 30 */
   "unknown POSIX class name\0"
   "internal error in pcre2_study(): should not occur\0"
@@ -208,6 +208,7 @@ static const unsigned char compile_error_texts[] =
   "unexpected character in (?[...]) extended character class\0"
   "expected capture group number or name\0"
   "missing opening parenthesis\0"
+  "syntax error in subpattern number (missing terminator?)\0"
   ;
 
 /* Match-time and UTF error texts are in the same format. */
@@ -291,9 +292,9 @@ static const unsigned char match_error_texts[] =
   "heap limit exceeded\0"
   "invalid syntax\0"
   /* 65 */
-  "internal error - duplicate substitution match\0"
+  "internal error: duplicate substitution match\0"
   "PCRE2_MATCH_INVALID_UTF is not supported for DFA matching\0"
-  "INTERNAL ERROR: invalid substring offset\0"
+  "internal error: invalid substring offset\0"
   "feature is not supported by the JIT compiler\0"
   "error performing replacement case transformation\0"
   /* 70 */

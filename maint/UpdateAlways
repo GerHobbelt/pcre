@@ -19,6 +19,8 @@
 
 # Detrail     A Perl script that removes trailing spaces from files.
 
+# LintMan     A Perl script that lints man pages looking for inconsistencies.
+
 # doc/index.html.src
 #             A file that is copied as index.html into the doc/html directory
 #             when the HTML documentation is built. It works like this so that
@@ -32,7 +34,7 @@
 
 # Set the LANG to C, because nroff converts ASCII "HYPHEN-MINUS" to Unicode
 # "HYPHEN" if the system is using a UTF-8 locale (like "C.UTF-8").
-export LANG=C
+export LANG=C LC_ALL=C
 
 # Extract the current release version from configure.ac.
 CURRENT_RELEASE=`grep -E 'm4_define\(pcre2_(major|minor|prerelease)' configure.ac | \
@@ -53,6 +55,11 @@ echo Processing documentation
 
 perl ../maint/CheckMan *.1 *.3
 if [ $? != 0 ] ; then exit 1; fi
+
+if [ -f ../src/config.h.generic ] ; then
+  perl ../maint/LintMan -v *.3
+  if [ $? != 0 ] ; then exit 1; fi
+fi
 
 # Verify the version number in the man pages
 
@@ -235,7 +242,6 @@ txt_files=(
   RunGrepTest
   RunTest
   SECURITY.md
-  WORKSPACE.bazel
   build.zig
   configure.ac
   libpcre2-8.pc.in
@@ -246,10 +252,13 @@ txt_files=(
   perltest.sh
   cmake/COPYING-CMAKE-SCRIPTS
   cmake/{*.cmake,*.cmake.in}
+  m4/ax_check_vscript.m4
   m4/ax_pthread.m4
   m4/pcre2_visibility.m4
+  m4/pcre2_zos.m4
   doc/p*
   doc/html/*
+  src/libpcre2-*.sym
   )
 
 crlf_files=(
@@ -290,6 +299,7 @@ c_files=(
   src/pcre2_maketables.c
   src/pcre2_match.c
   src/pcre2_match_data.c
+  src/pcre2_match_next.c
   src/pcre2_newline.c
   src/pcre2_ord2utf.c
   src/pcre2_pattern_info.c
