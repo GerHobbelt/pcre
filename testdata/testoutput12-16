@@ -273,22 +273,6 @@ No match
     \x{f0}
 No match
 
-/Ä€{3,4}/IB,utf
-------------------------------------------------------------------
-        Bra
-        \x{100}{3}
-        \x{100}?+
-        Ket
-        End
-------------------------------------------------------------------
-Capture group count = 0
-Options: utf
-First code unit = \x{100}
-Last code unit = \x{100}
-Subject length lower bound = 3
-  \x{100}\x{100}\x{100}\x{100\x{100}
- 0: \x{100}\x{100}\x{100}
-
 /(\x{100}+|x)/IB,utf
 ------------------------------------------------------------------
         Bra
@@ -531,7 +515,7 @@ Failed: error -26: UTF-16 error: isolated low surrogate at offset 2
     XX\x{dfff}
 Failed: error -26: UTF-16 error: isolated low surrogate at offset 2
     XX\x{110000}
-** Failed: character \x{110000} is greater than 0x10ffff and so cannot be converted to UTF-16
+** Failed: character \N{U+110000} is greater than 0x10ffff and therefore cannot be encoded as UTF-16
     XX\x{d800}\x{1234}
 Failed: error -25: UTF-16 error: invalid low surrogate at offset 2
 \= Expect no match
@@ -1285,7 +1269,7 @@ No match
 /[z-\x{100}]/IBi,utf
 ------------------------------------------------------------------
         Bra
-        [Zz-\xff\x{39c}\x{3bc}\x{212b}\x{1e9e}\x{212b}\x{178}\x{100}-\x{101}]
+        [Zz-\xff\x{100}-\x{101}\x{178}\x{39c}\x{3bc}\x{1e9e}\x{212b}]
         Ket
         End
 ------------------------------------------------------------------
@@ -1331,7 +1315,7 @@ No match
 /[z-\x{100}]/IBi,utf
 ------------------------------------------------------------------
         Bra
-        [Zz-\xff\x{39c}\x{3bc}\x{212b}\x{1e9e}\x{212b}\x{178}\x{100}-\x{101}]
+        [Zz-\xff\x{100}-\x{101}\x{178}\x{39c}\x{3bc}\x{1e9e}\x{212b}]
         Ket
         End
 ------------------------------------------------------------------
@@ -1365,7 +1349,7 @@ Subject length lower bound = 2
 
 /./utf
     \x{110000}
-** Failed: character \x{110000} is greater than 0x10ffff and so cannot be converted to UTF-16
+** Failed: character \N{U+110000} is greater than 0x10ffff and therefore cannot be encoded as UTF-16
 
 /(*UTF)abý¿¿¿¿¿z/B
 ------------------------------------------------------------------
@@ -1381,7 +1365,7 @@ Subject length lower bound = 2
 /[\W\p{Any}]/B
 ------------------------------------------------------------------
         Bra
-        [\x00-/:-@[-^`{-\xff\p{Any}\x{100}-\x{ffff}]
+        AllAny
         Ket
         End
 ------------------------------------------------------------------
@@ -1393,7 +1377,7 @@ Subject length lower bound = 2
 /[\W\pL]/B
 ------------------------------------------------------------------
         Bra
-        [\x00-/:-@[-^`{-\xff\p{L}\x{100}-\x{ffff}]
+        [\x00-/:-^`-\xff] (neg)
         Ket
         End
 ------------------------------------------------------------------
@@ -1410,7 +1394,7 @@ No match
 /[\s[:^ascii:]]/B,ucp
 ------------------------------------------------------------------
         Bra
-        [\x80-\xff\p{Xsp}\x{100}-\x{ffff}]
+        [\x09-\x0d \x80-\xff] (neg)
         Ket
         End
 ------------------------------------------------------------------
@@ -1597,7 +1581,7 @@ No match
     A\x{d800}B
 No match
     A\x{110000}B 
-** Failed: character \x{110000} is greater than 0x10ffff and so cannot be converted to UTF-16
+** Failed: character \N{U+110000} is greater than 0x10ffff and therefore cannot be encoded as UTF-16
     
 /aa/utf,ucp,match_invalid_utf,global
     aa\x{d800}aa
@@ -1835,7 +1819,119 @@ No match
     \x{17f} 
 No match
 
+/(.) \1/i,ucp
+    i I
+ 0: i I
+ 1: i
+
+/(.) \1/i,ucp,turkish_casing
+\= Expect no match
+    i I
+No match
+
+/(.) \1/i,ucp
+    i I
+ 0: i I
+ 1: i
+    \x{212a} k
+ 0: \x{212a} k
+ 1: \x{212a}
+\= Expect no match
+    i \x{0130}
+No match
+    \x{0131} I
+No match
+
+/(.) \1/i,ucp,turkish_casing
+    \x{212a} k
+ 0: \x{212a} k
+ 1: \x{212a}
+    i \x{0130}
+ 0: i \x{130}
+ 1: i
+    \x{0131} I
+ 0: \x{131} I
+ 1: \x{131}
+\= Expect no match
+    i I
+No match
+
+/(.) (?r:\1)/i,ucp,turkish_casing
+    i I
+ 0: i I
+ 1: i
+\= Expect no match
+    i \x{0130}
+No match
+    \x{0131} I
+No match
+    \x{212a} k
+No match
+
+/[a-z][^i]I/ucp,turkish_casing
+    bII
+ 0: bII
+    b\x{0130}I
+ 0: b\x{130}I
+    b\x{0131}I
+ 0: b\x{131}I
+\= Expect no match
+    biI
+No match
+
+/[a-z][^i]I/i,ucp,turkish_casing
+    b\x{0131}I
+ 0: b\x{131}I
+    bII
+ 0: bII
+\= Expect no match
+    biI
+No match
+    b\x{0130}I
+No match
+
+/[a-z](?r:[^i])I/i,ucp,turkish_casing
+    b\x{0131}I
+ 0: b\x{131}I
+    b\x{0130}I
+ 0: b\x{130}I
+\= Expect no match
+    bII
+No match
+    biI
+No match
+
+/b(?r:[\x{00FF}-\x{FFEE}])/i,ucp,turkish_casing
+    b\x{0130}
+ 0: b\x{130}
+    b\x{0131}
+ 0: b\x{131}
+    B\x{212a}
+ 0: B\x{212a}
+\= Expect no match
+    bi
+No match
+    bI
+No match
+    bk
+No match
+
 # ---------------------------------------------------- 
+
+/b[\x{00FF}-\x{FFEE}]/ir
+    b\x{0130}
+ 0: b\x{130}
+    b\x{0131}
+ 0: b\x{131}
+    B\x{212a}
+ 0: B\x{212a}
+\= Expect no match
+    bi
+No match
+    bI
+No match
+    bk
+No match
 
 # Quantifier after a literal that has the value of META_ACCEPT (not UTF). This
 # fails in 16-bit mode, but is OK for 32-bit.
@@ -1891,6 +1987,31 @@ Failed: error 134 at offset 12: character code point value in \x{} or \o{} is to
 ** Truncation will probably give the wrong result.
 ** Character \x{ffffffff} is greater than 0xffff and UTF-16 mode is not enabled.
 ** Truncation will probably give the wrong result.
+No match
+
+/[sk](?r:[sk])[sk]/Bi,ucp
+------------------------------------------------------------------
+        Bra
+        [KSks\x{17f}\x{212a}]
+        Bra
+        [KSks]
+        Ket
+        [KSks\x{17f}\x{212a}]
+        Ket
+        End
+------------------------------------------------------------------
+    SKS
+ 0: SKS
+    sks
+ 0: sks
+    \x{212a}S\x{17f}
+ 0: \x{212a}S\x{17f}
+    \x{17f}K\x{212a}
+ 0: \x{17f}K\x{212a}
+\= Expect no match
+    s\x{212a}s
+No match
+    K\x{17f}K
 No match
 
 # --------------------------------------------------------- 

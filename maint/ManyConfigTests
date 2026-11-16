@@ -133,7 +133,7 @@ if [ $? -eq 0 ] && grep GCC /tmp/pcre2ccversion >/dev/null; then
   CFLAGS="$CFLAGS -Wmaybe-uninitialized"
   CFLAGS="$CFLAGS -Wmissing-prototypes"
   CFLAGS="$CFLAGS -Wstrict-prototypes"
-  CFKAGS="$CFLAGS -Warray-bounds"
+  CFLAGS="$CFLAGS -Warray-bounds"
   CFLAGS="$CFLAGS -Wformat-overflow=2"
 fi
 rm -f /tmp/pcre2ccversion
@@ -349,7 +349,7 @@ if [ $usemain -ne 0 ]; then
     "--disable-unicode --enable-newline-is-crlf --disable-shared" \
     "--disable-unicode --enable-newline-is-anycrlf --enable-bsr-anycrlf --disable-shared" \
     "--enable-newline-is-any --disable-static" \
-    "--disable-unicode --enable-pcre2-16" \
+    "--disable-unicode --enable-pcre2-16 --enable-debug" \
     "--enable-pcre2-16 --disable-shared" \
     "--disable-unicode --enable-pcre2-32" \
     "--enable-pcre2-32 --disable-shared" \
