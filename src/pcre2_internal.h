@@ -2097,6 +2097,8 @@ extern int          _pcre_ord2utf8(uint32_t cvalue, uint8_t *utf8bytes);
 
 extern BOOL         PRIV(ckd_smul)(PCRE2_SIZE *, int, int);
 
+#include "pcre2_util.h"
+
 #endif  /* PCRE2_INTERNAL_H_IDEMPOTENT_GUARD */
 
 /* End of pcre2_internal.h */
