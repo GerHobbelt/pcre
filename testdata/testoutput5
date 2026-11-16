@@ -324,7 +324,7 @@ Subject length lower bound = 1
 /[^\xFF]/IB
 ------------------------------------------------------------------
         Bra
-        [^\x{ff}]
+        [^\x{ff}] (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -358,7 +358,7 @@ Subject length lower bound = 1
 /[^\x{100}]abc(xyz(?1))/IB,utf
 ------------------------------------------------------------------
         Bra
-        [^\x{100}]
+        [^\x{100}] (not)
         abc
         CBra 1
         xyz
@@ -821,6 +821,9 @@ No match
 
 /[[:a\x{100}b:]]/utf
 Failed: error 130 at offset 14: unknown POSIX class name
+
+/[\p{InvalidOrBadProperty}]/
+Failed: error 147 at offset 25: unknown property after \P or \p
 
 /a[^]b/utf,allow_empty_class,match_unset_backref
     a\x{1234}b
@@ -1673,11 +1676,11 @@ Partial match: \x{0d}\x{0d}
 /[^\x{100}][^\x{1234}][^\x{ffff}][^\x{10000}][^\x{10ffff}]/B,utf
 ------------------------------------------------------------------
         Bra
-        [^\x{100}]
-        [^\x{1234}]
-        [^\x{ffff}]
-        [^\x{10000}]
-        [^\x{10ffff}]
+        [^\x{100}] (not)
+        [^\x{1234}] (not)
+        [^\x{ffff}] (not)
+        [^\x{10000}] (not)
+        [^\x{10ffff}] (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -1685,11 +1688,11 @@ Partial match: \x{0d}\x{0d}
 /[^\x{100}][^\x{1234}][^\x{ffff}][^\x{10000}][^\x{10ffff}]/Bi,utf
 ------------------------------------------------------------------
         Bra
-     /i [^\x{100}]
-     /i [^\x{1234}]
-     /i [^\x{ffff}]
-     /i [^\x{10000}]
-     /i [^\x{10ffff}]
+     /i [^\x{100}] (not)
+     /i [^\x{1234}] (not)
+     /i [^\x{ffff}] (not)
+     /i [^\x{10000}] (not)
+     /i [^\x{10ffff}] (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -1697,15 +1700,15 @@ Partial match: \x{0d}\x{0d}
 /[^\x{100}]*[^\x{10000}]+[^\x{10ffff}]??[^\x{8000}]{4,}[^\x{7fff}]{2,9}?[^\x{fffff}]{5,6}+/B,utf
 ------------------------------------------------------------------
         Bra
-        [^\x{100}]*
-        [^\x{10000}]+
-        [^\x{10ffff}]??
-        [^\x{8000}]{4}
-        [^\x{8000}]*
-        [^\x{7fff}]{2}
-        [^\x{7fff}]{0,7}?
-        [^\x{fffff}]{5}
-        [^\x{fffff}]?+
+        [^\x{100}]* (not)
+        [^\x{10000}]+ (not)
+        [^\x{10ffff}]?? (not)
+        [^\x{8000}]{4} (not)
+        [^\x{8000}]* (not)
+        [^\x{7fff}]{2} (not)
+        [^\x{7fff}]{0,7}? (not)
+        [^\x{fffff}]{5} (not)
+        [^\x{fffff}]?+ (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -1713,15 +1716,15 @@ Partial match: \x{0d}\x{0d}
 /[^\x{100}]*[^\x{10000}]+[^\x{10ffff}]??[^\x{8000}]{4,}[^\x{7fff}]{2,9}?[^\x{fffff}]{5,6}+/Bi,utf
 ------------------------------------------------------------------
         Bra
-     /i [^\x{100}]*
-     /i [^\x{10000}]+
-     /i [^\x{10ffff}]??
-     /i [^\x{8000}]{4}
-     /i [^\x{8000}]*
-     /i [^\x{7fff}]{2}
-     /i [^\x{7fff}]{0,7}?
-     /i [^\x{fffff}]{5}
-     /i [^\x{fffff}]?+
+     /i [^\x{100}]* (not)
+     /i [^\x{10000}]+ (not)
+     /i [^\x{10ffff}]?? (not)
+     /i [^\x{8000}]{4} (not)
+     /i [^\x{8000}]* (not)
+     /i [^\x{7fff}]{2} (not)
+     /i [^\x{7fff}]{0,7}? (not)
+     /i [^\x{fffff}]{5} (not)
+     /i [^\x{fffff}]?+ (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -1905,6 +1908,40 @@ No match
 /[\P{Any}\E]/B
 ------------------------------------------------------------------
         Bra
+        []
+        Ket
+        End
+------------------------------------------------------------------
+
+/\p{Any}#\P{Any}![\p{Any}]:[\P{Any}]@[\p{Any}a-z]%[\P{Any}c]/B,utf
+------------------------------------------------------------------
+        Bra
+        AllAny
+        #
+        []
+        !
+        AllAny
+        :
+        []
+        @
+        AllAny
+        %
+        [c]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[\P{Any}\P{Any}\P{Any}]![\p{Any}\p{Any}\p{Any}]:[^\P{Any}\P{Any}]@[^\p{Any}\p{Any}]%[^\p{Any}\P{Any}]/B,utf
+------------------------------------------------------------------
+        Bra
+        []
+        !
+        AllAny
+        :
+        AllAny
+        @
+        []
+        %
         []
         Ket
         End
@@ -3126,7 +3163,7 @@ No match
 /[^a]*\x{3c2}/Bi,utf
 ------------------------------------------------------------------
         Bra
-     /i [^a]*
+     /i [^a]* (not)
         clist 03a3 03c2 03c3
         Ket
         End
@@ -3306,7 +3343,7 @@ No match
         AllAny+
         AllAny
         AllAny+
-        notprop Any
+        []
         AllAny+
         prop Lc
         AllAny+
@@ -4070,7 +4107,7 @@ MK: a\x{12345}b\x{09}(d)c
 /[[:^ascii:]]/utf,ucp,bincode
 ------------------------------------------------------------------
         Bra
-        [\x80-\xff] (neg)
+        [^\x00-\x7f]
         Ket
         End
 ------------------------------------------------------------------
@@ -4078,7 +4115,7 @@ MK: a\x{12345}b\x{09}(d)c
 /[[:^ascii:]\w]/utf,ucp,bincode
 ------------------------------------------------------------------
         Bra
-        [0-9A-Z_a-z\x80-\xff] (neg)
+        [^\x00-/:-@[-^`{-\x7f]
         Ket
         End
 ------------------------------------------------------------------
@@ -4086,7 +4123,7 @@ MK: a\x{12345}b\x{09}(d)c
 /[\w[:^ascii:]]/utf,ucp,bincode
 ------------------------------------------------------------------
         Bra
-        [0-9A-Z_a-z\x80-\xff] (neg)
+        [^\x00-/:-@[-^`{-\x7f]
         Ket
         End
 ------------------------------------------------------------------
@@ -4111,7 +4148,7 @@ No match
 /[[:^ascii:]a]/utf,ucp,bincode
 ------------------------------------------------------------------
         Bra
-        [a\x80-\xff] (neg)
+        [^\x00-`b-\x7f]
         Ket
         End
 ------------------------------------------------------------------
@@ -5636,6 +5673,25 @@ No match
     bk
 No match
 
+/[\x60-\x7f]/i,ucp
+    i
+ 0: i
+    I
+ 0: I
+
+/[\x60-\xc0]/i,ucp
+    i
+ 0: i
+    I
+ 0: I
+
+/[\x80-\xc0]/i,ucp
+\= Expect no match
+    i
+No match
+    I
+No match
+
 # End Turkish casing tests
 
 # TESTS for PCRE2_EXTRA_ASCII_xxx - again, tests with and without.
@@ -6096,7 +6152,7 @@ Failed: error -57 at offset 4 in replacement: bad escape sequence in replacement
 /[\x80-\x{4000}\x90\x{400}-\x{f000}\xa0\x{4000}-\x{10ffff}]++/B,utf
 ------------------------------------------------------------------
         Bra
-        [\x80-\xff] (neg)++
+        [^\x00-\x7f]++
         Ket
         End
 ------------------------------------------------------------------
@@ -6106,7 +6162,7 @@ Failed: error -57 at offset 4 in replacement: bad escape sequence in replacement
 /[\x80-\x{4000}\x90\x{400}-\x{f000}\xa0\pN\x{4000}-\x{10ffff}]++/B,utf
 ------------------------------------------------------------------
         Bra
-        [0-9\x80-\xff] (neg)++
+        [^\x00-/:-\x7f]++
         Ket
         End
 ------------------------------------------------------------------
@@ -6148,7 +6204,7 @@ No match
 /[\pN\xf0-\x{10ffff}]{5,8}/B,utf
 ------------------------------------------------------------------
         Bra
-        [0-9\xb2\xb3\xb9\xbc-\xbe\xf0-\xff] (neg){5,8}+
+        [^\x00-/:-\xb1\xb4-\xb8\xba\xbb\xbf-\xef]{5,8}+
         Ket
         End
 ------------------------------------------------------------------
@@ -6238,9 +6294,10 @@ Failed: error 115 at offset 52: reference to non-existent subpattern
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}]
-          cls:[\p{Nd}]
-          op: ||
+          no bitmap
+          xclass: [\p{Lu}]
+          xclass: [\p{Nd}]
+          OR
         ]
         Ket
         End
@@ -6259,9 +6316,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{L}]
-          cls:[\p{Nd}]
-          op: ||
+          no bitmap
+          xclass: [\p{L}]
+          xclass: [\p{Nd}]
+          OR
         ]
         Ket
         End
@@ -6280,9 +6338,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}]
-          cls:[\p{Nd}]
-          op: ||
+          no bitmap
+          xclass: [\p{Lu}]
+          xclass: [\p{Nd}]
+          OR
         ]
         Ket
         End
@@ -6299,9 +6358,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[^\p{L}]
-          cls:[\p{Nd}]
-          op: ||
+          no bitmap
+          xclass: [^\p{L}]
+          xclass: [\p{Nd}]
+          OR
         ]
         Ket
         End
@@ -6318,10 +6378,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{L}]
-          cls:[\p{Nd}]
-          op: ||
-          op: ^
+          no bitmap
+          xclass: [^\p{L}]
+          xclass: [^\p{Nd}]
+          AND
         ]
         Ket
         End
@@ -6338,10 +6398,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{L}]
-          cls:[\p{Nd}]
-          op: &&
-          op: ^
+          no bitmap
+          xclass: [^\p{L}]
+          xclass: [^\p{Nd}]
+          OR
         ]
         Ket
         End
@@ -6355,9 +6415,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}\p{Ll}]
-          cls:[\p{Nd}\p{Ll}]
-          op: ||
+          no bitmap
+          xclass: [\p{Lu}\p{Ll}]
+          xclass: [\p{Nd}\p{Ll}]
+          OR
         ]
         Ket
         End
@@ -6376,9 +6437,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}\p{Ll}]
-          cls:[\p{Nd}\p{Ll}]
-          op: &&
+          no bitmap
+          xclass: [\p{Lu}\p{Ll}]
+          xclass: [\p{Nd}\p{Ll}]
+          AND
         ]
         Ket
         End
@@ -6397,9 +6459,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}\p{Ll}]
-          cls:[\p{Nd}\p{Ll}]
-          op: --
+          no bitmap
+          xclass: [\p{Lu}\p{Ll}]
+          xclass: [^\p{Nd}\p{Ll}]
+          AND
         ]
         Ket
         End
@@ -6418,9 +6481,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}\p{Ll}]
-          cls:[\p{Nd}\p{Ll}]
-          op: ~~
+          no bitmap
+          xclass: [\p{Lu}\p{Ll}]
+          xclass: [\p{Nd}\p{Ll}]
+          XOR
         ]
         Ket
         End
@@ -6438,11 +6502,7 @@ No match
 /[\pL[]]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\p{L}]
-          cls:[\]]
-          op: ||
-        ]
+        [A-Z\]a-z\xaa\xb5\xba\xc0-\xd6\xd8-\xf6\xf8-\xff\p{L}]
         Ket
         End
 ------------------------------------------------------------------
@@ -6457,11 +6517,7 @@ No match
 /[\pL[^]]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\p{L}]
-          cls:[\x00-\^-\xff] (neg)
-          op: ||
-        ]
+        [^\]]
         Ket
         End
 ------------------------------------------------------------------
@@ -6478,11 +6534,7 @@ No match
 /[\pL[]]/B,alt_extended_class,allow_empty_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\p{L}]
-          cls:[]
-          op: ||
-        ]
+        [\p{L}]
         Ket
         End
 ------------------------------------------------------------------
@@ -6497,11 +6549,7 @@ No match
 /[\pL[^]]/B,alt_extended_class,allow_empty_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\p{L}]
-          AllAny
-          op: ||
-        ]
+        AllAny
         Ket
         End
 ------------------------------------------------------------------
@@ -6517,11 +6565,7 @@ No match
 /[\dAC-E[:space:]\p{Lu}&&[^z]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\x09-\x0d 0-9A-Z\xc0-\xd6\xd8-\xde\p{Lu}]
-          cls:[\x00-y{-\xff] (neg)
-          op: &&
-        ]
+        [\x09-\x0d 0-9A-Z\xc0-\xd6\xd8-\xde\p{Lu}]
         Ket
         End
 ------------------------------------------------------------------
@@ -6546,11 +6590,7 @@ No match
 /[z||[^\dAC-E[:space:]\p{Lu}]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[z]
-          cls:[^\x09-\x0d 0-9A-Z\xc0-\xd6\xd8-\xde\p{Lu}]
-          op: ||
-        ]
+        [^\x09-\x0d 0-9A-Z\xc0-\xd6\xd8-\xde\p{Lu}]
         Ket
         End
 ------------------------------------------------------------------
@@ -6579,11 +6619,7 @@ No match
 /[\p{Lu}\p{Nd}||cd]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\p{Lu}\p{Nd}]
-          cls:[cd]
-          op: ||
-        ]
+        [0-9A-Zcd\xc0-\xd6\xd8-\xde\p{Lu}\p{Nd}]
         Ket
         End
 ------------------------------------------------------------------
@@ -6601,13 +6637,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}]
-          cls:[\p{Nd}]
-          op: ||
-          cls:[c]
-          cls:[d]
-          op: ||
-          op: ||
+          bitmap: [0-9A-Zcd\xc0-\xd6\xd8-\xde]
+          xclass: [\p{Lu}]
+          xclass: [\p{Nd}]
+          OR
         ]
         Ket
         End
@@ -6626,13 +6659,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}]
-          cls:[\p{Nd}]
-          op: ||
-          cls:[c]
-          cls:[d]
-          op: ||
-          op: ||
+          bitmap: [0-9A-Zcd\xc0-\xd6\xd8-\xde]
+          xclass: [\p{Lu}]
+          xclass: [\p{Nd}]
+          OR
         ]
         Ket
         End
@@ -6783,9 +6813,10 @@ Failed: error 150 at offset 6: invalid range in character class
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\-A-Z\xc0-\xd6\xd8-\xde\p{Lu}]
-          cls:[\-A-Za-z\xaa\xb5\xba\xc0-\xd6\xd8-\xf6\xf8-\xff\p{L}]
-          op: &&
+          bitmap: [\-A-Z\xc0-\xd6\xd8-\xde]
+          xclass: [\p{Lu}]
+          xclass: [\p{L}]
+          AND
         ]
         Ket
         End
@@ -6802,9 +6833,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\-A-Z\xc0-\xd6\xd8-\xde\p{Lu}]
-          cls:[\-A-Za-z\xaa\xb5\xba\xc0-\xd6\xd8-\xf6\xf8-\xff\p{L}]
-          op: &&
+          bitmap: [\-A-Z\xc0-\xd6\xd8-\xde]
+          xclass: [\p{Lu}]
+          xclass: [\p{L}]
+          AND
         ]
         Ket
         End
@@ -6821,13 +6853,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}]
-          cls:[\-]
-          op: ||
-          cls:[\-]
-          cls:[\p{L}]
-          op: ||
-          op: &&
+          bitmap: [\-A-Z\xc0-\xd6\xd8-\xde]
+          xclass: [\p{Lu}]
+          xclass: [\p{L}]
+          AND
         ]
         Ket
         End
@@ -6844,13 +6873,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\-]
-          cls:[\p{Lu}]
-          op: ||
-          cls:[\p{L}]
-          cls:[\-]
-          op: ||
-          op: &&
+          bitmap: [\-A-Z\xc0-\xd6\xd8-\xde]
+          xclass: [\p{Lu}]
+          xclass: [\p{L}]
+          AND
         ]
         Ket
         End
@@ -6867,12 +6893,7 @@ No match
 ------------------------------------------------------------------
         Bra
         Bra
-        eclass[
-          cls:[5]
-          cls:[^\p{Nd}]
-          op: ||
-          op: ^
-        ]
+        [0-46-9\p{Nd}]
         Ket
         Ket
         End
@@ -6891,12 +6912,7 @@ No match
 ------------------------------------------------------------------
         Bra
         Bra
-        eclass[
-          cls:[\p{Nd}]
-          cls:[\x00-46-\xff] (neg)
-          op: ||
-          op: ^
-        ]
+        []
         Ket
         Ket
         End
@@ -6916,10 +6932,10 @@ No match
         Bra
         Bra
         eclass[
-          cls:[\p{Nd}]
-          cls:[^\p{Nd}]
-          op: ||
-          op: ^
+          no bitmap
+          xclass: [^\p{Nd}]
+          xclass: [\p{Nd}]
+          AND
         ]
         Ket
         Ket
@@ -6939,11 +6955,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[ ^a-z\xb5\xdf-\xf6\xf8-\xff\p{Ll}]
-          cls:[ 0-9^\p{Nd}]
-          op: ||
-          cls:[ ]
-          op: ||
+          bitmap: [ 0-9^a-z\xb5\xdf-\xf6\xf8-\xff]
+          xclass: [\p{Ll}]
+          xclass: [\p{Nd}]
+          OR
         ]
         Ket
         End
@@ -6965,11 +6980,7 @@ No match
 /[a-c--\p{Nd}]+/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[a-c]
-          cls:[\p{Nd}]
-          op: --
-        ]++
+        [a-c]++
         Ket
         End
 ------------------------------------------------------------------
@@ -6984,11 +6995,7 @@ No match
 /[a-c--\p{Nd}]{2,3}/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[a-c]
-          cls:[\p{Nd}]
-          op: --
-        ]{2,3}+
+        [a-c]{2,3}+
         Ket
         End
 ------------------------------------------------------------------
@@ -7006,11 +7013,7 @@ No match
 ------------------------------------------------------------------
         Bra
         x
-        eclass[
-          cls:[a-c]
-          cls:[\p{Nd}]
-          op: --
-        ]++
+        [a-c]++
         y
         Ket
         End
@@ -7035,11 +7038,12 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{L}]
-          cls:[\p{L}]
-          op: --
-          cls:[\p{L}]
-          op: --
+          no bitmap
+          xclass: [\p{L}]
+          xclass: [^\p{L}]
+          AND
+          xclass: [^\p{L}]
+          AND
         ]
         Ket
         End
@@ -7054,11 +7058,12 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{L}]
-          cls:[\p{L}]
-          op: --
-          cls:[\p{L}]
-          op: --
+          no bitmap
+          xclass: [\p{L}]
+          xclass: [^\p{L}]
+          AND
+          xclass: [^\p{L}]
+          AND
         ]
         Ket
         End
@@ -7073,11 +7078,12 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{L}]
-          cls:[\p{L}]
-          cls:[\p{L}]
-          op: --
-          op: --
+          no bitmap
+          xclass: [\p{L}]
+          xclass: [^\p{L}]
+          xclass: [\p{L}]
+          OR
+          AND
         ]
         Ket
         End
@@ -7092,9 +7098,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{L}]
-          cls:[0-9^\p{Nd}]
-          op: --
+          bitmap: [A-Za-z\xaa\xb5\xba\xc0-\xd6\xd8-\xf6\xf8-\xff]
+          xclass: [\p{L}]
+          xclass: [^\p{Nd}]
+          AND
         ]
         Ket
         End
@@ -7111,13 +7118,7 @@ No match
 ------------------------------------------------------------------
         Bra
         CBra 1
-        eclass[
-          cls:[a-z]
-          cls:[\p{L}]
-          cls:[n]
-          op: &&
-          op: --
-        ]
+        [a-mo-z]
         Ket
         \1
         Ket
@@ -7140,13 +7141,7 @@ No match
         Bra
         CBra 1
         x
-        eclass[
-          cls:[a-z]
-          cls:[\p{L}]
-          cls:[n]
-          op: &&
-          op: --
-        ]
+        [a-mo-z]
         y
         Ket
         \1
@@ -7171,13 +7166,7 @@ No match
         \1
         Alt
         CBra 1
-        eclass[
-          cls:[a-z]
-          cls:[\p{L}]
-          cls:[n]
-          op: &&
-          op: --
-        ]
+        [a-mo-z]
         Ket
         Ket
         Bra
@@ -7185,13 +7174,7 @@ No match
         \1
         Alt
         CBra 1
-        eclass[
-          cls:[a-z]
-          cls:[\p{L}]
-          cls:[n]
-          op: &&
-          op: --
-        ]
+        [a-mo-z]
         Ket
         Ket
         Ket
@@ -7217,13 +7200,7 @@ No match
         \1
         Alt
         CBra 1
-        eclass[
-          cls:[a-z]
-          cls:[\p{L}]
-          cls:[n]
-          op: &&
-          op: --
-        ]
+        [a-mo-z]
         Ket
         KetRmax
         Ket
@@ -7246,11 +7223,12 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Nd}]
-          cls:[\p{L}]
-          cls:[\p{Lu}]
-          op: --
-          op: ||
+          no bitmap
+          xclass: [\p{Nd}]
+          xclass: [\p{L}]
+          xclass: [^\p{Lu}]
+          AND
+          OR
         ]
         Ket
         End
@@ -7266,11 +7244,7 @@ No match
 /[\P{Nd}||2]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\P{Nd}]
-          cls:[2]
-          op: ||
-        ]
+        [\x00-/2:-\xff\P{Nd}]
         Ket
         End
 ------------------------------------------------------------------
@@ -7289,10 +7263,7 @@ No match
 /[^[\P{Nd}]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\P{Nd}]
-          op: ^
-        ]
+        [^\P{Nd}]
         Ket
         End
 ------------------------------------------------------------------
@@ -7312,9 +7283,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[\p{Lu}]
-          cls:[\p{Ll}]
-          op: ~~
+          no bitmap
+          xclass: [\p{Lu}]
+          xclass: [\p{Ll}]
+          XOR
         ]
         Ket
         End
@@ -7333,9 +7305,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[1A-Za-z\xb5\xc0-\xd6\xd8-\xf6\xf8-\xff\p{Lc}]
-          cls:[\p{Lc}]
-          op: ~~
+          bitmap: [1]
+          xclass: [\p{Lc}]
+          xclass: [\p{Lc}]
+          XOR
         ]
         Ket
         End
@@ -7354,9 +7327,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[1A-Z\xc0-\xd6\xd8-\xde\p{Lu}]
-          cls:[1a-z\xb5\xdf-\xf6\xf8-\xff\p{Ll}]
-          op: &&
+          bitmap: [1]
+          xclass: [\p{Lu}]
+          xclass: [\p{Ll}]
+          AND
         ]
         Ket
         End
@@ -7377,9 +7351,10 @@ No match
 ------------------------------------------------------------------
         Bra
         eclass[
-          cls:[1A-Za-z\xb5\xc0-\xd6\xd8-\xf6\xf8-\xff\p{Lc}]
-          cls:[1A-Za-z\xb5\xc0-\xd6\xd8-\xf6\xf8-\xff\p{Lc}]
-          op: &&
+          bitmap: [1A-Za-z\xb5\xc0-\xd6\xd8-\xf6\xf8-\xff]
+          xclass: [\p{Lc}]
+          xclass: [\p{Lc}]
+          AND
         ]
         Ket
         End
@@ -7395,6 +7370,685 @@ No match
 No match
     2
 No match
+    \
+No match
+
+/[\p{Thai}&&\p{Nd}]/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}
+ 0: \x{e51}
+\= Expect no match
+    0
+No match
+    a
+No match
+    \x{0e01}
+No match
+
+/[\p{Thai}||\p{Nd}]/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          OR
+        ]
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}
+ 0: \x{e51}
+    \x{0e01}
+ 0: \x{e01}
+    0
+ 0: 0
+\= Expect no match
+    a
+No match
+
+/[\p{Thai}~~\p{Nd}]/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          XOR
+        ]
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e01}
+ 0: \x{e01}
+    0
+ 0: 0
+\= Expect no match
+    \x{0e51}
+No match
+    a
+No match
+
+/[[\p{Thai}&&\p{Nd}]~~[^a]]/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        eclass[
+          bitmap: [^a]
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+          NOT
+        ]
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e01}
+ 0: \x{e01}
+    b
+ 0: b
+    0
+ 0: 0
+\= Expect no match
+    a
+No match
+    \x{0e51}
+No match
+
+/^[\p{Thai}&&\p{Nd}]?$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]?
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}
+ 0: \x{e51}
+    \
+ 0: 
+\= Expect no match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]??$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]??
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}
+ 0: \x{e51}
+    \
+ 0: 
+\= Expect no match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]?+$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]?+
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}
+ 0: \x{e51}
+    \
+ 0: 
+\= Expect no match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]{3}$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]{3,3}
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \x{0e51}
+No match
+    \
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]{3,}$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]{3,}
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}\x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \x{0e51}
+No match
+    \
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]{3,}?$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]{3,}?
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}\x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \x{0e51}
+No match
+    \
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]{3,}+$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]{3,}+
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}\x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \x{0e51}
+No match
+    \
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]{,3}$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]{0,3}
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \
+ 0: 
+    \x{0e51}
+ 0: \x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]{,3}?$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]{0,3}?
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \
+ 0: 
+    \x{0e51}
+ 0: \x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]{,3}+$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]{0,3}+
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \
+ 0: 
+    \x{0e51}
+ 0: \x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]+\x{0e51}$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]+
+        \x{e51}
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \x{0e51}
+No match
+    \
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]+?\x{0e51}$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]+?
+        \x{e51}
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \x{0e51}
+No match
+    \
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]++\x{0e51}$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]++
+        \x{e51}
+        $
+        Ket
+        End
+------------------------------------------------------------------
+\= Expect no match
+    \x{0e51}
+No match
+    \x{0e51}\x{0e51}
+No match
+    \x{0e51}\x{0e51}\x{0e51}
+No match
+    \
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]*\x{0e51}$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]*
+        \x{e51}
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}
+ 0: \x{e51}
+    \x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]*?\x{0e51}$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]*?
+        \x{e51}
+        $
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}
+ 0: \x{e51}
+    \x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}
+    \x{0e51}\x{0e51}\x{0e51}
+ 0: \x{e51}\x{e51}\x{e51}
+\= Expect no match
+    \
+No match
+    a
+No match
+
+/^[\p{Thai}&&\p{Nd}]*+\x{0e51}$/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        ^
+        eclass[
+          no bitmap
+          xclass: [\p{Thai}]
+          xclass: [\p{Nd}]
+          AND
+        ]*+
+        \x{e51}
+        $
+        Ket
+        End
+------------------------------------------------------------------
+\= Expect no match
+    \x{0e51}
+No match
+    \x{0e51}\x{0e51}
+No match
+    \x{0e51}\x{0e51}\x{0e51}
+No match
+    \
+No match
+    a
+No match
+
+/[^[^\p{Thai}]]/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        [\p{Thai}]
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e51}
+ 0: \x{e51}
+\= Expect no match
+    a
+No match
+
+/[^[^\p{L}]]/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        [\p{L}]
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0e01}
+ 0: \x{e01}
+    a
+ 0: a
+\= Expect no match
+    0
+No match
+
+/[\pL&&[^\x00-\xFF]]/B,utf,alt_extended_class
+------------------------------------------------------------------
+        Bra
+        [\p{L}]
+        Ket
+        End
+------------------------------------------------------------------
+    \x{21e}
+ 0: \x{21e}
+\= Expect no match
+    a
+No match
+
+/[\pL&&\x{100}-\x{1000}]{3,6}+/utf,alt_extended_class
+    \x{145}\x{18b}A\x{145}\x{18b}\x{1C2}\x{21a}\x{257}\x{2ae}\x{0145}\x{18b}
+ 0: \x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}
+    \x{145}A\x{145}\x{18b}\x{1C2}B
+ 0: \x{145}\x{18b}\x{1c2}
+
+/[\pL&&\x{100}-\x{1000}]{3,6}\x{2A3}/utf,alt_extended_class
+    \x{145}\x{18b}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{2a3}
+ 0: \x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{2a3}
+    \x{145}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{2a3}
+ 0: \x{145}\x{18b}\x{1c2}\x{2a3}
+    \x{2a3}A\x{145}\x{18b}\x{1c2}\x{2a3}\x{2a3}
+ 0: \x{145}\x{18b}\x{1c2}\x{2a3}\x{2a3}
+    \x{0145}\x{18b}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{145}\x{2a3}
+ 0: \x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{145}\x{2a3}
+
+/[\pL&&\x{100}-\x{1000}]{3,6}?\x{2A3}/utf,alt_extended_class
+    \x{145}\x{18b}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{2a3}
+ 0: \x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{2a3}
+    \x{145}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{2a3}
+ 0: \x{145}\x{18b}\x{1c2}\x{2a3}
+    \x{2a3}A\x{145}\x{18b}\x{1c2}\x{2a3}\x{2a3}
+ 0: \x{145}\x{18b}\x{1c2}\x{2a3}
+    \x{0145}\x{18b}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{145}\x{2a3}
+ 0: \x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{145}\x{2a3}
+
+/[\P{scx=Beng}\P{scx=Deva}\pM--[\x{2000}-\x{3000}]]+/utf,alt_extended_class
+    \x{964}\x{2000}\x{3000}A\x{951}\x{1fff}\x{3001}\x{965}
+ 0: A\x{951}\x{1fff}\x{3001}
+
+/[\p{Thai}~~[^]]/B,utf,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        [^\p{Thai}]
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0d01}
+ 0: \x{d01}
+    a
+ 0: a
+\= Expect no match
+    \x{0e01}
+No match
+
+/[[]~~[^]]/B,utf,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        AllAny
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0d01}
+ 0: \x{d01}
+    a
+ 0: a
+
+/[[^]~~[]]/B,utf,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        AllAny
+        Ket
+        End
+------------------------------------------------------------------
+    \x{0d01}
+ 0: \x{d01}
+    a
+ 0: a
+
+/[[^]~~[^]]/B,utf,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        []
+        Ket
+        End
+------------------------------------------------------------------
+\= Expect no match
+    \x{0d01}
+No match
+    a
+No match
+
+/[[^]||\pL]/B,utf,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        AllAny
+        Ket
+        End
+------------------------------------------------------------------
+    0
+ 0: 0
+    a
+ 0: a
+
+/[\pL||[^]]/B,utf,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        AllAny
+        Ket
+        End
+------------------------------------------------------------------
+    0
+ 0: 0
+    a
+ 0: a
+
+/[\pL~~[^]]/B,utf,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        [^\p{L}]
+        Ket
+        End
+------------------------------------------------------------------
+    0
+ 0: 0
+\= Expect no match
+    a
+No match
+
+/[[^]~~\pL]/B,utf,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        [^\p{L}]
+        Ket
+        End
+------------------------------------------------------------------
+    0
+ 0: 0
+\= Expect no match
+    a
+No match
+
+/([\p{Lu}&&\p{sc=Hung}]+?\x{10c81})+#/utf,alt_extended_class
+    \x{10c80}\x{10cb2}\x{10c81}\x{10c85}\x{10cb0}\x{10cf2}\x{10c81}#\x{10c80}\x{10cb2}\x{10c81}\x{10c85}\x{10cb0}\x{10c81}##
+ 0: \x{10c80}\x{10cb2}\x{10c81}\x{10c85}\x{10cb0}\x{10c81}#
+ 1: \x{10c85}\x{10cb0}\x{10c81}
 
 /[[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]
 &&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]
@@ -7505,5 +8159,67 @@ Failed: error 150 at offset 8: invalid range in character class
 
 /[\pL-z]/
 Failed: error 150 at offset 5: invalid range in character class
+
+/[a\x{e1}]/iB
+------------------------------------------------------------------
+        Bra
+        [Aa\xe1]
+        Ket
+        End
+------------------------------------------------------------------
+    a
+ 0: a
+    A
+ 0: A
+    \x{e1}
+ 0: \xe1
+
+/[a\x{e1}]/iB,utf
+------------------------------------------------------------------
+        Bra
+        [Aa\xc1\xe1]
+        Ket
+        End
+------------------------------------------------------------------
+    a
+ 0: a
+    A
+ 0: A
+    \x{e1}
+ 0: \x{e1}
+    \x{c1}
+ 0: \x{c1}
+
+/[a\x{e1}]/iB,ucp
+------------------------------------------------------------------
+        Bra
+        [Aa\xc1\xe1]
+        Ket
+        End
+------------------------------------------------------------------
+    a
+ 0: a
+    A
+ 0: A
+    \x{e1}
+ 0: \xe1
+    \x{c1}
+ 0: \xc1
+
+/[a\x{e1}]/iB,ucp,utf
+------------------------------------------------------------------
+        Bra
+        [Aa\xc1\xe1]
+        Ket
+        End
+------------------------------------------------------------------
+    a
+ 0: a
+    A
+ 0: A
+    \x{e1}
+ 0: \x{e1}
+    \x{c1}
+ 0: \x{c1}
 
 # End of testinput5

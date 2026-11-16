@@ -14,10 +14,10 @@ m4_define(pcre2_prerelease, [-DEV])
 m4_define(pcre2_date, [2024-06-09])
 
 # Libtool shared library interface versions (current:revision:age)
-m4_define(libpcre2_8_version,     [13:0:13])
-m4_define(libpcre2_16_version,    [13:0:13])
-m4_define(libpcre2_32_version,    [13:0:13])
-m4_define(libpcre2_posix_version, [3:5:0])
+m4_define(libpcre2_8_version,     [14:0:14])
+m4_define(libpcre2_16_version,    [14:0:14])
+m4_define(libpcre2_32_version,    [14:0:14])
+m4_define(libpcre2_posix_version, [3:6:0])
 
 # NOTE: The CMakeLists.txt file searches for the above variables in the first
 # 50 lines of this file. Please update that if the variables above are moved.
@@ -25,7 +25,7 @@ m4_define(libpcre2_posix_version, [3:5:0])
 AC_PREREQ([2.60])
 AC_INIT([PCRE2],pcre2_major.pcre2_minor[]pcre2_prerelease,[],[pcre2])
 AC_CONFIG_SRCDIR([src/pcre2.h.in])
-AM_INIT_AUTOMAKE([dist-bzip2 dist-zip])
+AM_INIT_AUTOMAKE([dist-bzip2 dist-zip foreign])
 m4_ifdef([AM_SILENT_RULES], [AM_SILENT_RULES([yes])])
 AC_CONFIG_HEADERS(src/config.h)
 
@@ -448,6 +448,16 @@ AC_ARG_ENABLE(percent-zt,
                              [disable the use of z and t formatting modifiers]),
               , enable_percent_zt=auto)
 
+# Handle --enable-Werror/errwarn
+AC_ARG_ENABLE(Werror,
+              AS_HELP_STRING([--enable-Werror],
+                             [Add -Werror to CFLAGS (GCC/Clang style); if -Werror is passed to ./configure via CFLAGS it interferes with feature detection]),
+              , enable_Werror=no)
+AC_ARG_ENABLE(errwarn,
+              AS_HELP_STRING([--enable-errwarn],
+                             [Add -errwarn=%all to CFLAGS (Sun cc style)]),
+              , enable_errwarn=no)
+
 # Set the default value for pcre2-8
 if test "x$enable_pcre2_8" = "xunset"
 then
@@ -659,9 +669,9 @@ if test "$enable_pcre2test_libreadline" = "yes"; then
        [unset ac_cv_lib_readline_readline;
         AC_CHECK_LIB([readline], [readline], [LIBREADLINE="-lncurses"],
          [unset ac_cv_lib_readline_readline;
-	  AC_CHECK_LIB([readline], [readline], [LIBREADLINE="-lncursesw"],
+          AC_CHECK_LIB([readline], [readline], [LIBREADLINE="-lncursesw"],
            [unset ac_cv_lib_readline_readline;
-	    AC_CHECK_LIB([readline], [readline], [LIBREADLINE="-ltermcap"],
+            AC_CHECK_LIB([readline], [readline], [LIBREADLINE="-ltermcap"],
              [LIBREADLINE=""],
              [-ltermcap])],
            [-lncursesw])],
@@ -1144,6 +1154,15 @@ AC_CONFIG_COMMANDS([script-chmod], [chmod a+x pcre2-config])
 # Make sure that pcre2_chartables.c is removed in case the method for
 # creating it was changed by reconfiguration.
 AC_CONFIG_COMMANDS([delete-old-chartables], [rm -f pcre2_chartables.c])
+
+# Handle --enable-Werror/errwarn. This must come last, so that we don't mess
+# with any of the library-detection tests (or similar).
+if test "X$enable_Werror" = Xyes; then
+  CFLAGS="$CFLAGS -Werror"
+fi
+if test "X$enable_errwarn" = Xyes; then
+  CFLAGS="$CFLAGS -errwarn=%all"
+fi
 
 AC_OUTPUT
 

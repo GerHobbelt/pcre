@@ -39,10 +39,6 @@ POSSIBILITY OF SUCH DAMAGE.
 */
 
 
-#if defined(HAVE_CONFIG_H) && !defined(PCRE2_AMALGAMETE)
-#include "config.h"
-#endif
-
 #include "pcre2_internal.h"
 
 #if !defined(pcre2_compile_context_create)
@@ -465,7 +461,7 @@ return 0;
 PCRE2_EXP_DEFN int PCRE2_CALL_CONVENTION
 pcre2_set_substitute_callout(pcre2_match_context *mcontext,
   int (*substitute_callout)(pcre2_substitute_callout_block *, void *),
-    void *substitute_callout_data)
+  void *substitute_callout_data)
 {
 mcontext->substitute_callout = substitute_callout;
 mcontext->substitute_callout_data = substitute_callout_data;
@@ -474,8 +470,9 @@ return 0;
 
 PCRE2_EXP_DEFN int PCRE2_CALL_CONVENTION
 pcre2_set_substitute_case_callout(pcre2_match_context *mcontext,
-  uint32_t (*substitute_case_callout)(uint32_t, int, void *),
-    void *substitute_case_callout_data)
+  PCRE2_SIZE (*substitute_case_callout)(PCRE2_SPTR, PCRE2_SIZE, PCRE2_UCHAR *,
+                                        PCRE2_SIZE, int, void *),
+  void *substitute_case_callout_data)
 {
 mcontext->substitute_case_callout = substitute_case_callout;
 mcontext->substitute_case_callout_data = substitute_case_callout_data;

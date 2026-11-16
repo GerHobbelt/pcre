@@ -41,18 +41,25 @@ POSSIBILITY OF SUCH DAMAGE.
 
 /* This module is a wrapper that provides a POSIX API to the underlying PCRE2
 functions. The functions are called pcre2_regcomp(), pcre2_regexec(), etc.
-pcre2posix.h defines the POSIX names as macros for the corresonding pcre2_xxx
+pcre2posix.h defines the POSIX names as macros for the corresponding pcre2_xxx
 functions, so any program that includes it and uses the POSIX names will call
 the PCRE2 implementations instead. */
 
 
-#ifdef HAVE_CONFIG_H
+/* This module doesn't use pcre2_internal.h, because we want to be able to
+customize the value of PCRE2_STATIC inside this module, based on
+PCRE2POSIX_SHARED. This is unusual, and justifies a (rare) direct inclusion of
+config.h. */
+
+#if defined HAVE_CONFIG_H && !defined PCRE2_CONFIG_H_IDEMPOTENT_GUARD
+#define PCRE2_CONFIG_H_IDEMPOTENT_GUARD
 #include "config.h"
 #endif
 
 #ifdef PCRE2POSIX_SHARED
 #undef PCRE2_STATIC
 #endif
+
 
 
 /* Ensure that the PCRE2POSIX_EXP_xxx macros are set appropriately for
@@ -94,6 +101,7 @@ changed. This #define is a copy of the one in pcre2_internal.h. */
 
 #include "pcre2.h"
 #include "pcre2posix.h"
+#include "pcre2_util.h"
 
 /* Table to translate PCRE2 compile time error codes into POSIX error codes.
 Only a few PCRE2 errors with a value greater than 23 turn into special POSIX
@@ -194,7 +202,7 @@ if (preg != NULL && (int)preg->re_erroffset != -1)
   /* no need to deal with UB in snprintf */
   if (errbuf_size > INT_MAX) errbuf_size = INT_MAX;
 
-  /* there are 11 charactes between message and offset,
+  /* there are 11 characters between message and offset;
      update message_len() if changed */
   ret = snprintf(errbuf, errbuf_size, "%s at offset %d", message,
                  (int)preg->re_erroffset);
@@ -209,6 +217,8 @@ else
     }
   ret = (int)len;
   }
+
+PCRE2_ASSERT(len > 0 || preg != NULL);
 
 do {
   if (ret < 0)

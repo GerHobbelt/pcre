@@ -1,6 +1,7 @@
 # Public .gitignore file for PCRE2
 
 build/
+build-*/
 
 *.a
 *.gcda
@@ -17,7 +18,6 @@ __pycache__
 .deps
 .libs
 
-INSTALL
 Makefile
 Makefile.in
 RunGrepTest.log
@@ -91,6 +91,7 @@ src/.dirstamp
 src/stamp-h1
 
 /bazel-*
+*.bazel.lock
 
 zig-out/
 zig-cache/

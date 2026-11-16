@@ -461,7 +461,7 @@ Subject length lower bound = 1
 /[^ab\xC0-\xF0]/IB,utf
 ------------------------------------------------------------------
         Bra
-        [\x00-`c-\xbf\xf1-\xff] (neg)
+        [^ab\xc0-\xf0]
         Ket
         End
 ------------------------------------------------------------------
@@ -604,7 +604,7 @@ Subject length lower bound = 3
 /[^\x{c4}]/IB
 ------------------------------------------------------------------
         Bra
-        [^\x{c4}]
+        [^\x{c4}] (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -648,7 +648,7 @@ Subject length lower bound = 1
 /[^\xff]/IB,utf
 ------------------------------------------------------------------
         Bra
-        [^\x{ff}]
+        [^\x{ff}] (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -898,7 +898,7 @@ Subject length lower bound = 2
 /[^\x{c4}]/IB,utf
 ------------------------------------------------------------------
         Bra
-        [^\x{c4}]
+        [^\x{c4}] (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -1159,7 +1159,7 @@ Subject length lower bound = 17
 /[^ⱥ]/Bi,utf
 ------------------------------------------------------------------
         Bra
-     /i [^\x{2c65}]
+     /i [^\x{2c65}] (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -1559,7 +1559,7 @@ Subject length lower bound = 1
 ------------------------------------------------------------------
         Bra
         ^
-        [\x00-`c-\xff] (neg)
+        [^ab]
         Ket
         End
 ------------------------------------------------------------------
@@ -1946,6 +1946,24 @@ No match
 
 /(.) \1/i,ucp,turkish_casing
 Failed: error 205 at offset 0: PCRE2_EXTRA_TURKISH_CASING requires UTF in 8-bit mode
+
+/[\x60-\x7f]/i,ucp,turkish_casing
+Failed: error 205 at offset 0: PCRE2_EXTRA_TURKISH_CASING requires UTF in 8-bit mode
+    i
+\= Expect no match
+    I
+
+/[\x60-\xc0]/i,ucp,turkish_casing
+Failed: error 205 at offset 0: PCRE2_EXTRA_TURKISH_CASING requires UTF in 8-bit mode
+    i
+\= Expect no match
+    I
+
+/[\x80-\xc0]/i,ucp,turkish_casing
+Failed: error 205 at offset 0: PCRE2_EXTRA_TURKISH_CASING requires UTF in 8-bit mode
+\= Expect no match
+    i
+    I
 
 # python_octal
 

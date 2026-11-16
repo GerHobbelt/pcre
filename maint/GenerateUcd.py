@@ -1,4 +1,4 @@
-#! /usr/bin/python
+#! /usr/bin/env python3
 
 #                   PCRE2 UNICODE PROPERTY SUPPORT
 #                   ------------------------------
@@ -790,9 +790,6 @@ just one of these tables is actually needed. When compiling the library, some
 headers are needed. */
 
 #ifndef PCRE2_PCRE2TEST
-#ifdef HAVE_CONFIG_H
-#include "config.h"
-#endif
 #include "pcre2_internal.h"
 #endif /* PCRE2_PCRE2TEST */
 

@@ -1,4 +1,4 @@
-.TH PCRE2TEST 1 "16 October 2024" "PCRE 10.45"
+.TH PCRE2TEST 1 "26 December 2024" "PCRE2 10.45-DEV"
 .SH NAME
 pcre2test - a program for testing Perl-compatible regular expressions.
 .SH SYNOPSIS
@@ -144,8 +144,8 @@ functionality is intended for use in scripts such as \fBRunTest\fP. The
 following options output the value and set the exit code as indicated:
 .sp
   ebcdic-nl  the code for LF (= NL) in an EBCDIC environment:
-               0x15 or 0x25
-               0 if used in an ASCII environment
+               either 0x15 or 0x25
+               0 if used in an ASCII/Unicode environment
                exit code is always 0
   linksize   the configured internal link size (2, 3, or 4)
                exit code is set to the link size
@@ -524,7 +524,7 @@ it is preferred to use \eN{U+hh...} when describing characters. When testing
 the 8-bit library not in UTF-8 mode, \ex{hh} generates one byte for values
 that could fit on it, and causes an error for greater values.
 .P
-When testing te 16-bit library, not in UTF-16 mode, all 4-digit \ex{hhhh}
+When testing the 16-bit library, not in UTF-16 mode, all 4-digit \ex{hhhh}
 values are accepted. This makes it possible to construct invalid UTF-16
 sequences for testing purposes.
 .P
@@ -1129,7 +1129,7 @@ process.
       replace=<string>            specify a replacement string
       startchar                   show starting character when relevant
       substitute_callout          use substitution callouts
-      substitute_case_callout=<string> use substitution case callouts
+      substitute_case_callout     use substitution case callouts
       substitute_extended         use PCRE2_SUBSTITUTE_EXTENDED
       substitute_literal          use PCRE2_SUBSTITUTE_LITERAL
       substitute_matched          use PCRE2_SUBSTITUTE_MATCHED
@@ -1225,7 +1225,7 @@ command are of two types.
 The following modifiers set options for \fBpcre2_match()\fP or
 \fBpcre2_dfa_match()\fP. See
 .\" HREF
-\fBpcreapi\fP
+\fBpcre2api\fP
 .\"
 for a description of their effects.
 .sp
@@ -1316,8 +1316,8 @@ pattern, but can be overridden by modifiers on the subject.
       startchar                  show startchar when relevant
       startoffset=<n>            same as offset=<n>
       substitute_callout         use substitution callouts
-      substitute_case_callout=<string> use substitution case callouts
-      substitute_extedded        use PCRE2_SUBSTITUTE_EXTENDED
+      substitute_case_callout    use substitution case callouts
+      substitute_extended        use PCRE2_SUBSTITUTE_EXTENDED
       substitute_literal         use PCRE2_SUBSTITUTE_LITERAL
       substitute_matched         use PCRE2_SUBSTITUTE_MATCHED
       substitute_overflow_length use PCRE2_SUBSTITUTE_OVERFLOW_LENGTH
@@ -1605,20 +1605,15 @@ or stop is supported, which is sufficient for testing that the feature works.
 .SS "Testing substitute case callouts"
 .rs
 .sp
-If the \fBsubstitute_case_callout=<string>\fP modifier is set, a substitution
+If the \fBsubstitute_case_callout\fP modifier is set, a substitution
 case callout function is set up. The callout function is called for each
-substituted character which is to be case-transformed, and the mapping used
-is specified by the modifier's string argument.
+substituted chunk which is to be case-transformed.
 .P
-The string argument is parsed as four-character blocks, with each block
-interpreted as "<input><lower><upper><title>". The input character is used
-to find a matching block, and the corresponding character is then returned.
-For example, to specify a custom uppercasing of the letter "a" to "Z":
-.sp
-  /a/g,replace=\eU$0,substitute_extended,substitute_case_callout=a.Z.
-      a
-   1: Z
-.sp
+The callout function passed is a fixed function with implementation for certain
+behaviours: inputs which shrink when case-transformed; inputs which grow; inputs
+with distinct upper/lower/titlecase forms. The characters which are not
+special-cased for testing purposes are left unmodified, as if they are caseless
+characters.
 .
 .
 .SS "Setting the JIT stack size"
@@ -2246,6 +2241,6 @@ Cambridge, England.
 .rs
 .sp
 .nf
-Last updated: 16 October 2024
+Last updated: 26 December 2024
 Copyright (c) 1997-2024 University of Cambridge.
 .fi

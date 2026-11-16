@@ -1774,7 +1774,7 @@ Subject length lower bound = 1
 ------------------------------------------------------------------
         Bra
         ^
-        [\x00-/:-@[-`{-\xff] (neg)
+        [^0-9A-Za-z]
         Ket
         End
 ------------------------------------------------------------------
@@ -1814,7 +1814,7 @@ Subject length lower bound = 1
 ------------------------------------------------------------------
         Bra
         ^
-        [\x00-@[-`{-\xff] (neg)
+        [^A-Za-z]
         Ket
         End
 ------------------------------------------------------------------
@@ -1865,7 +1865,7 @@ Subject length lower bound = 1
 ------------------------------------------------------------------
         Bra
         ^
-        [\x80-\xff] (neg)
+        [^\x00-\x7f]
         Ket
         End
 ------------------------------------------------------------------
@@ -1901,7 +1901,7 @@ Subject length lower bound = 1
 ------------------------------------------------------------------
         Bra
         ^
-        [\x00-\x08\x0a-\x1f!-\xff] (neg)
+        [^\x09 ]
         Ket
         End
 ------------------------------------------------------------------
@@ -2082,7 +2082,7 @@ Subject length lower bound = 1
 ------------------------------------------------------------------
         Bra
         ^
-        [ -~\x80-\xff] (neg)
+        [^\x00-\x1f\x7f]
         Ket
         End
 ------------------------------------------------------------------
@@ -2107,7 +2107,7 @@ Subject length lower bound = 1
 ------------------------------------------------------------------
         Bra
         ^
-        [\x00-/12:-\xff] (neg)
+        [^03-9]
         Ket
         End
 ------------------------------------------------------------------
@@ -2134,7 +2134,7 @@ Subject length lower bound = 1
 ------------------------------------------------------------------
         Bra
         ^
-        [\x00-\x08\x0a-\x1f!-\xff] (neg)
+        [^\x09 ]
         Ket
         End
 ------------------------------------------------------------------
@@ -2711,7 +2711,7 @@ Subject length lower bound = 1
 /[\S]/IB
 ------------------------------------------------------------------
         Bra
-        [\x00-\x08\x0e-\x1f!-\xff] (neg)
+        [^\x09-\x0d ]
         Ket
         End
 ------------------------------------------------------------------
@@ -3004,8 +3004,8 @@ Subject length lower bound = 1
 /[^x]{1,3}+/B,no_auto_possess
 ------------------------------------------------------------------
         Bra
-        [^x]
-        [^x]{0,2}+
+        [^x] (not)
+        [^x]{0,2}+ (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -3013,8 +3013,8 @@ Subject length lower bound = 1
 /[^x]{1,3}+/Bi,no_auto_possess
 ------------------------------------------------------------------
         Bra
-     /i [^x]
-     /i [^x]{0,2}+
+     /i [^x] (not)
+     /i [^x]{0,2}+ (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -7133,7 +7133,7 @@ Matched, but too many substrings
 /[^a]+a/B
 ------------------------------------------------------------------
         Bra
-        [^a]++
+        [^a]++ (not)
         a
         Ket
         End
@@ -7142,7 +7142,7 @@ Matched, but too many substrings
 /[^a]+a/Bi
 ------------------------------------------------------------------
         Bra
-     /i [^a]++
+     /i [^a]++ (not)
      /i a
         Ket
         End
@@ -7151,7 +7151,7 @@ Matched, but too many substrings
 /[^a]+A/Bi
 ------------------------------------------------------------------
         Bra
-     /i [^a]++
+     /i [^a]++ (not)
      /i A
         Ket
         End
@@ -7160,7 +7160,7 @@ Matched, but too many substrings
 /[^a]+b/B
 ------------------------------------------------------------------
         Bra
-        [^a]+
+        [^a]+ (not)
         b
         Ket
         End
@@ -7169,7 +7169,7 @@ Matched, but too many substrings
 /[^a]+\d/B
 ------------------------------------------------------------------
         Bra
-        [^a]+
+        [^a]+ (not)
         \d
         Ket
         End
@@ -7179,7 +7179,7 @@ Matched, but too many substrings
 ------------------------------------------------------------------
         Bra
         a*+
-        [^a]
+        [^a] (not)
         Ket
         End
 ------------------------------------------------------------------
@@ -9444,10 +9444,10 @@ Partial match: ab
         Cond false
         CBra 1
         <
-        [^m]
-        [^>]
+        [^m] (not)
+        [^>] (not)
         >
-        [^<]
+        [^<] (not)
         Ket
         CBra 2
         \w*+
@@ -9466,10 +9466,10 @@ Partial match: ab
         Cond false
         CBra 1
         <
-        [\x00-/:-\xff] (neg)
-        [^>]
+        [^0-9]
+        [^>] (not)
         >
-        [^<]
+        [^<] (not)
         Ket
         CBra 2
         \w*+
@@ -13082,11 +13082,11 @@ Subject length lower bound = 5
         [a-d]{5,12}+
         [0-9e-z]*+
         #
-        [\x00-`{-\xff] (neg)++
+        [^a-z]++
         [b-y]*+
         a
         [2-7]?+
-        [\x00-/:-`{-\xff] (neg)++
+        [^0-9a-z]++
         Ket
         End
 ------------------------------------------------------------------
@@ -13325,7 +13325,7 @@ Failed: error 178 at offset 5: digits missing after \x or in \x{} or \o{} or \N{
 /[^ab]*+/B,no_auto_possess
 ------------------------------------------------------------------
         Bra
-        [\x00-`c-\xff] (neg)*+
+        [^ab]*+
         Ket
         End
 ------------------------------------------------------------------
@@ -13907,6 +13907,61 @@ Failed: error -48: no more memory: 23 code units are needed
  1: fruit\x00juice lemon blackberry
 
 /abc/
+    123abc123\=replace=XYZ
+ 1: 123XYZ123
+    123abc123\=replace=[10]XYZ
+ 1: 123XYZ123
+\= Expect error
+    123abc123\=replace=[9]XYZ
+Failed: error -48: no more memory
+    123abc123\=substitute_overflow_length,replace=[9]XYZ
+Failed: error -48: no more memory: 10 code units are needed
+    123abc123\=substitute_overflow_length,replace=[6]XYZ
+Failed: error -48: no more memory: 10 code units are needed
+    123abc123\=substitute_overflow_length,replace=[1]XYZ
+Failed: error -48: no more memory: 10 code units are needed
+    123abc123\=substitute_overflow_length,replace=[0]XYZ
+Failed: error -48: no more memory: 10 code units are needed
+
+/abc/
+    123abc123\=replace=XY
+ 1: 123XY123
+    123abc123\=replace=[9]XY
+ 1: 123XY123
+    123abc123\=replace=[9]XY,substitute_literal
+ 1: 123XY123
+\= Expect error
+    123abc123\=replace=[8]XY,substitute_overflow_length
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[8]XY,substitute_overflow_length,substitute_literal
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[6]XY,substitute_overflow_length
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[6]XY,substitute_overflow_length,substitute_literal
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[5]XY,substitute_overflow_length
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[5]XY,substitute_overflow_length,substitute_literal
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[4]XY,substitute_overflow_length
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[4]XY,substitute_overflow_length,substitute_literal
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[3]XY,substitute_overflow_length
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[3]XY,substitute_overflow_length,substitute_literal
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[2]XY,substitute_overflow_length
+Failed: error -48: no more memory: 9 code units are needed
+    123abc123\=replace=[2]XY,substitute_overflow_length,substitute_literal
+Failed: error -48: no more memory: 9 code units are needed
+
+/abc/substitute_literal
+    123abc123\=replace=XYZ
+ 1: 123XYZ123
+    123abc123\=replace=[10]XYZ
+ 1: 123XYZ123
+\= Expect error
     123abc123\=replace=[9]XYZ
 Failed: error -48: no more memory
     123abc123\=substitute_overflow_length,replace=[9]XYZ
@@ -15154,7 +15209,7 @@ No match
 /abcd/null_context
     abcd\=null_context
  0: abcd
-\= Expect error - not allowed together
+\= Expect not allowed together
     abcd\=null_context,find_limits
 ** Not allowed together: find_limits null_context
     abcd\=allusedtext,startchar
@@ -15617,7 +15672,7 @@ Subject length lower bound = 0
         T?
         *MARK ;.'?`(\x{ea}p
         {!
-        [\x00- "-&+-:<->@-BD-xz-\xff] (neg)
+        [^!'-*;?Cy]
         {1;
         CBra 1
         \x08
@@ -17364,6 +17419,94 @@ Subject length lower bound = 1
  1(2) Old 2 5 "abc" New 2 7 "<abc> STOPPED"
  1: 12abc34xyz
 
+/a(b)c/substitute_overflow_length,substitute_callout,replace=[1]12
+    abc\=substitute_skip=1
+Failed: error -48: no more memory: 4 code units are needed
+    abc
+Failed: error -48: no more memory: 4 code units are needed
+
+/a(b)c/substitute_overflow_length,substitute_callout,replace=[2]12
+    abc\=substitute_skip=1
+ 1(2) Old 0 3 "abc" New 0 2 "12 SKIPPED"
+Failed: error -48: no more memory: 4 code units are needed
+    abc
+ 1(2) Old 0 3 "abc" New 0 2 "12"
+Failed: error -48: no more memory: 3 code units are needed
+
+/a(b)c/substitute_overflow_length,substitute_callout,replace=[3]12
+    abc\=substitute_skip=1
+ 1(2) Old 0 3 "abc" New 0 2 "12 SKIPPED"
+Failed: error -48: no more memory: 4 code units are needed
+    abc
+ 1(2) Old 0 3 "abc" New 0 2 "12"
+ 1: 12
+
+/a(b)c/substitute_overflow_length,substitute_callout,replace=[4]12
+    abc\=substitute_skip=1
+ 1(2) Old 0 3 "abc" New 0 2 "12 SKIPPED"
+ 1: abc
+    abc
+ 1(2) Old 0 3 "abc" New 0 2 "12"
+ 1: 12
+
+/a(b)c/substitute_overflow_length,substitute_callout,replace=[2]1234
+    abc\=substitute_skip=1
+Failed: error -48: no more memory: 5 code units are needed
+    abc
+Failed: error -48: no more memory: 5 code units are needed
+
+/a(b)c/substitute_overflow_length,substitute_callout,replace=[3]1234
+    abc\=substitute_skip=1
+Failed: error -48: no more memory: 5 code units are needed
+    abc
+Failed: error -48: no more memory: 5 code units are needed
+
+/a(b)c/substitute_overflow_length,substitute_callout,replace=[4]1234
+    abc\=substitute_skip=1
+ 1(2) Old 0 3 "abc" New 0 4 "1234 SKIPPED"
+ 1: abc
+    abc
+ 1(2) Old 0 3 "abc" New 0 4 "1234"
+Failed: error -48: no more memory: 5 code units are needed
+
+/a(b)c/substitute_overflow_length,substitute_callout,replace=[5]1234
+    abc\=substitute_skip=1
+ 1(2) Old 0 3 "abc" New 0 4 "1234 SKIPPED"
+ 1: abc
+    abc
+ 1(2) Old 0 3 "abc" New 0 4 "1234"
+ 1: 1234
+
+/a(b)c/substitute_callout,replace=[1]12
+    abc\=substitute_skip=1
+Failed: error -48: no more memory
+    abc
+Failed: error -48: no more memory
+
+/a(b)c/substitute_callout,replace=[2]12
+    abc\=substitute_skip=1
+ 1(2) Old 0 3 "abc" New 0 2 "12 SKIPPED"
+Failed: error -48: no more memory
+    abc
+ 1(2) Old 0 3 "abc" New 0 2 "12"
+Failed: error -48: no more memory
+
+/a(b)c/substitute_callout,replace=[3]12
+    abc\=substitute_skip=1
+ 1(2) Old 0 3 "abc" New 0 2 "12 SKIPPED"
+Failed: error -48: no more memory
+    abc
+ 1(2) Old 0 3 "abc" New 0 2 "12"
+ 1: 12
+
+/a(b)c/substitute_callout,replace=[4]12
+    abc\=substitute_skip=1
+ 1(2) Old 0 3 "abc" New 0 2 "12 SKIPPED"
+ 1: abc
+    abc
+ 1(2) Old 0 3 "abc" New 0 2 "12"
+ 1: 12
+
 /abc\rdef/
     abc\ndef
 No match
@@ -18085,19 +18228,22 @@ Failed: error -55 at offset 3 in replacement: requested value is not set
     XabcY\=replace=  
  0: abc
 
-/abc/replace=\U$0,substitute_extended,substitute_case_callout=a.U.b.V.
+/abc/replace=\U$0,substitute_extended,substitute_case_callout
     XabcY
- 1: XUVcY
+ 1: XBbKY
+\= Expect not supported
+    XabcY\=null_context
+** Replacement case callouts are not supported with null_context.
 
-/a/substitute_extended
-    XaY\=replace=\U$0,substitute_case_callout=a.U.
- 1: XUY
-    XaY\=replace=\L$0,substitute_case_callout=aL..
- 1: XLY
-    XaY\=replace=\u\L$0,substitute_case_callout=a..T
- 1: XTY
-    XaY\=replace=\l\U$0,substitute_case_callout=aL..
- 1: XLY
+/a/substitute_extended,substitute_case_callout
+    XaY\=replace=\U$0
+ 1: XBY
+    XaY\=replace=\L$0
+ 1: XaY
+    XaY\=replace=\u\L$0
+ 1: XBY
+    XaY\=replace=\l\U$0
+ 1: XaY
 
 # Expect non-fixed-length error
 
@@ -19672,16 +19818,12 @@ Failed: error 203 at offset 3: using callouts is disabled by the application
 Failed: error 106 at offset 4: missing terminating ] for character class
 
 /[a[B]/alt_extended_class
-Failed: error 212 at offset 5: missing terminating ] for character class (note '[' must be escaped under PCRE2_ALT_EXTENDED_CLASS)
+Failed: error 212 at offset 5: missing terminating ] for extended character class (note '[' must be escaped under PCRE2_ALT_EXTENDED_CLASS)
 
 /[a[B]]C/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[a]
-          cls:[B]
-          op: ||
-        ]
+        [Ba]
         C
         Ket
         End
@@ -19697,11 +19839,7 @@ No match
 /[[A][B]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[B]
-          op: ||
-        ]
+        [AB]
         Ket
         End
 ------------------------------------------------------------------
@@ -19718,11 +19856,7 @@ No match
 /[[A]||[B]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[B]
-          op: ||
-        ]
+        [AB]
         Ket
         End
 ------------------------------------------------------------------
@@ -19737,11 +19871,7 @@ No match
 /[[^A][B]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\x00-@B-\xff] (neg)
-          cls:[B]
-          op: ||
-        ]
+        [^A]
         Ket
         End
 ------------------------------------------------------------------
@@ -19756,12 +19886,7 @@ No match
 /[^[A][B]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[B]
-          op: ||
-          op: ^
-        ]
+        [^AB]
         Ket
         End
 ------------------------------------------------------------------
@@ -19776,12 +19901,7 @@ No match
 /[^[A]&&[B]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[B]
-          op: &&
-          op: ^
-        ]
+        AllAny
         Ket
         End
 ------------------------------------------------------------------
@@ -19795,11 +19915,7 @@ No match
 /[[AC]||[BC]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[AC]
-          cls:[BC]
-          op: ||
-        ]
+        [A-C]
         Ket
         End
 ------------------------------------------------------------------
@@ -19816,11 +19932,7 @@ No match
 /[[AC]&&[BC]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[AC]
-          cls:[BC]
-          op: &&
-        ]
+        [C]
         Ket
         End
 ------------------------------------------------------------------
@@ -19837,11 +19949,7 @@ No match
 /[[AC]--[BC]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[AC]
-          cls:[BC]
-          op: --
-        ]
+        [A]
         Ket
         End
 ------------------------------------------------------------------
@@ -19858,11 +19966,7 @@ No match
 /[[AC]~~[BC]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[AC]
-          cls:[BC]
-          op: ~~
-        ]
+        [AB]
         Ket
         End
 ------------------------------------------------------------------
@@ -19879,11 +19983,7 @@ No match
 /[A[]]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[\]]
-          op: ||
-        ]
+        [A\]]
         Ket
         End
 ------------------------------------------------------------------
@@ -19898,11 +19998,7 @@ No match
 /[A[^]]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[\x00-\^-\xff] (neg)
-          op: ||
-        ]
+        [^\]]
         Ket
         End
 ------------------------------------------------------------------
@@ -19919,11 +20015,7 @@ No match
 /[A[]]/B,alt_extended_class,allow_empty_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[]
-          op: ||
-        ]
+        [A]
         Ket
         End
 ------------------------------------------------------------------
@@ -19938,11 +20030,7 @@ No match
 /[A[^]]/B,alt_extended_class,allow_empty_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          AllAny
-          op: ||
-        ]
+        AllAny
         Ket
         End
 ------------------------------------------------------------------
@@ -19958,11 +20046,7 @@ No match
 /[A-C--B]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A-C]
-          cls:[B]
-          op: --
-        ]
+        [AC]
         Ket
         End
 ------------------------------------------------------------------
@@ -19977,12 +20061,7 @@ No match
 /[^A-C--B]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A-C]
-          cls:[B]
-          op: --
-          op: ^
-        ]
+        [^AC]
         Ket
         End
 ------------------------------------------------------------------
@@ -19997,11 +20076,7 @@ No match
 /[[\d\D]--b]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          AllAny
-          cls:[b]
-          op: --
-        ]
+        [^b]
         Ket
         End
 ------------------------------------------------------------------
@@ -20016,11 +20091,7 @@ No match
 /[\dAC-E[:space:]&&[^z]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\x09-\x0d 0-9AC-E]
-          cls:[\x00-y{-\xff] (neg)
-          op: &&
-        ]
+        [\x09-\x0d 0-9AC-E]
         Ket
         End
 ------------------------------------------------------------------
@@ -20047,11 +20118,7 @@ No match
 /[z||[^\dAC-E[:space:]]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[z]
-          cls:[\x00-\x08\x0e-\x1f!-/:-@BF-\xff] (neg)
-          op: ||
-        ]
+        [^\x09-\x0d 0-9AC-E]
         Ket
         End
 ------------------------------------------------------------------
@@ -20080,11 +20147,7 @@ No match
 /[ab||cd]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[ab]
-          cls:[cd]
-          op: ||
-        ]
+        [a-d]
         Ket
         End
 ------------------------------------------------------------------
@@ -20099,15 +20162,7 @@ No match
 /[[a]b||[c]d]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[a]
-          cls:[b]
-          op: ||
-          cls:[c]
-          cls:[d]
-          op: ||
-          op: ||
-        ]
+        [a-d]
         Ket
         End
 ------------------------------------------------------------------
@@ -20122,15 +20177,7 @@ No match
 /[a[b]||c[d]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[a]
-          cls:[b]
-          op: ||
-          cls:[c]
-          cls:[d]
-          op: ||
-          op: ||
-        ]
+        [a-d]
         Ket
         End
 ------------------------------------------------------------------
@@ -20145,11 +20192,7 @@ No match
 /[-&&-]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\-]
-          cls:[\-]
-          op: &&
-        ]
+        [\-]
         Ket
         End
 ------------------------------------------------------------------
@@ -20162,11 +20205,7 @@ No match
 /[a-&&-a]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\-a]
-          cls:[\-a]
-          op: &&
-        ]
+        [\-a]
         Ket
         End
 ------------------------------------------------------------------
@@ -20181,11 +20220,7 @@ No match
 /[-a&&a-]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\-a]
-          cls:[\-a]
-          op: &&
-        ]
+        [\-a]
         Ket
         End
 ------------------------------------------------------------------
@@ -20200,15 +20235,7 @@ No match
 /[[a]-&&-[a]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[a]
-          cls:[\-]
-          op: ||
-          cls:[\-]
-          cls:[a]
-          op: ||
-          op: &&
-        ]
+        [\-a]
         Ket
         End
 ------------------------------------------------------------------
@@ -20223,15 +20250,7 @@ No match
 /[-[a]&&[a]-]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\-]
-          cls:[a]
-          op: ||
-          cls:[a]
-          cls:[\-]
-          op: ||
-          op: &&
-        ]
+        [\-a]
         Ket
         End
 ------------------------------------------------------------------
@@ -20247,12 +20266,7 @@ No match
 ------------------------------------------------------------------
         Bra
         Bra
-        eclass[
-          cls:[a]
-          cls:[\x00-ac-\xff] (neg)
-          op: ||
-          op: ^
-        ]
+        [b]
         Ket
         Ket
         End
@@ -20270,13 +20284,7 @@ No match
 /[  ^  a[  ^  b]  ]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[ ^a]
-          cls:[ ^b]
-          op: ||
-          cls:[ ]
-          op: ||
-        ]
+        [ ^ab]
         Ket
         End
 ------------------------------------------------------------------
@@ -20295,11 +20303,7 @@ No match
 /[a-c--b]+/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[a-c]
-          cls:[b]
-          op: --
-        ]++
+        [ac]++
         Ket
         End
 ------------------------------------------------------------------
@@ -20314,11 +20318,7 @@ No match
 /[a-c--b]{2,3}/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[a-c]
-          cls:[b]
-          op: --
-        ]{2,3}+
+        [ac]{2,3}+
         Ket
         End
 ------------------------------------------------------------------
@@ -20336,11 +20336,7 @@ No match
 ------------------------------------------------------------------
         Bra
         x
-        eclass[
-          cls:[a-c]
-          cls:[b]
-          op: --
-        ]++
+        [ac]++
         y
         Ket
         End
@@ -20364,15 +20360,7 @@ No match
 /[A--B--C--D]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[B]
-          op: --
-          cls:[C]
-          op: --
-          cls:[D]
-          op: --
-        ]
+        [A]
         Ket
         End
 ------------------------------------------------------------------
@@ -20385,13 +20373,7 @@ No match
 /[A--A--A]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[A]
-          op: --
-          cls:[A]
-          op: --
-        ]
+        []
         Ket
         End
 ------------------------------------------------------------------
@@ -20404,13 +20386,7 @@ No match
 /[[A--A]--A]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[A]
-          op: --
-          cls:[A]
-          op: --
-        ]
+        []
         Ket
         End
 ------------------------------------------------------------------
@@ -20423,13 +20399,7 @@ No match
 /[A--[A--A]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[A]
-          cls:[A]
-          op: --
-          op: --
-        ]
+        [A]
         Ket
         End
 ------------------------------------------------------------------
@@ -20442,11 +20412,7 @@ No match
 /[A--^B]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[A]
-          cls:[B^]
-          op: --
-        ]
+        [A]
         Ket
         End
 ------------------------------------------------------------------
@@ -20464,11 +20430,7 @@ No match
 ------------------------------------------------------------------
         Bra
         CBra 1
-        eclass[
-          cls:[a-z]
-          cls:[n]
-          op: --
-        ]
+        [a-mo-z]
         Ket
         \1
         Ket
@@ -20491,11 +20453,7 @@ No match
         Bra
         CBra 1
         x
-        eclass[
-          cls:[a-z]
-          cls:[n]
-          op: --
-        ]
+        [a-mo-z]
         y
         Ket
         \1
@@ -20520,11 +20478,7 @@ No match
         \1
         Alt
         CBra 1
-        eclass[
-          cls:[a-z]
-          cls:[n]
-          op: --
-        ]
+        [a-mo-z]
         Ket
         Ket
         Bra
@@ -20532,11 +20486,7 @@ No match
         \1
         Alt
         CBra 1
-        eclass[
-          cls:[a-z]
-          cls:[n]
-          op: --
-        ]
+        [a-mo-z]
         Ket
         Ket
         Ket
@@ -20562,11 +20512,7 @@ No match
         \1
         Alt
         CBra 1
-        eclass[
-          cls:[a-z]
-          cls:[n]
-          op: --
-        ]
+        [a-mo-z]
         Ket
         KetRmax
         Ket
@@ -20588,11 +20534,7 @@ No match
 /[\d-[z]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\-0-9]
-          cls:[z]
-          op: ||
-        ]
+        [\-0-9z]
         Ket
         End
 ------------------------------------------------------------------
@@ -20606,11 +20548,7 @@ No match
 /[\d-||z]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\-0-9]
-          cls:[z]
-          op: ||
-        ]
+        [\-0-9z]
         Ket
         End
 ------------------------------------------------------------------
@@ -20624,11 +20562,7 @@ No match
 /[z[\d-]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[z]
-          cls:[\-0-9]
-          op: ||
-        ]
+        [\-0-9z]
         Ket
         End
 ------------------------------------------------------------------
@@ -20642,11 +20576,7 @@ No match
 /[1-[z]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\-1]
-          cls:[z]
-          op: ||
-        ]
+        [\-1z]
         Ket
         End
 ------------------------------------------------------------------
@@ -20660,11 +20590,7 @@ No match
 /[1-||z]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\-1]
-          cls:[z]
-          op: ||
-        ]
+        [\-1z]
         Ket
         End
 ------------------------------------------------------------------
@@ -20678,11 +20604,7 @@ No match
 /[z[1-]]/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[z]
-          cls:[\-1]
-          op: ||
-        ]
+        [\-1z]
         Ket
         End
 ------------------------------------------------------------------
@@ -20703,67 +20625,67 @@ Failed: error 106 at offset 5: missing terminating ] for character class
 Failed: error 106 at offset 6: missing terminating ] for character class
 
 /[a--[a]/alt_extended_class
-Failed: error 212 at offset 7: missing terminating ] for character class (note '[' must be escaped under PCRE2_ALT_EXTENDED_CLASS)
+Failed: error 212 at offset 7: missing terminating ] for extended character class (note '[' must be escaped under PCRE2_ALT_EXTENDED_CLASS)
 
 /[a--[a]--/alt_extended_class
-Failed: error 212 at offset 9: missing terminating ] for character class (note '[' must be escaped under PCRE2_ALT_EXTENDED_CLASS)
+Failed: error 212 at offset 9: missing terminating ] for extended character class (note '[' must be escaped under PCRE2_ALT_EXTENDED_CLASS)
 
 /[a--]/alt_extended_class
-Failed: error 210 at offset 5: expected operand after operator in character class
+Failed: error 210 at offset 5: expected operand after operator in extended character class
 
 /[--a]/alt_extended_class
-Failed: error 209 at offset 3: unexpected operator in character class (no preceding operand)
+Failed: error 209 at offset 3: unexpected operator in extended character class (no preceding operand)
 
 /[^--a]/alt_extended_class
-Failed: error 209 at offset 4: unexpected operator in character class (no preceding operand)
+Failed: error 209 at offset 4: unexpected operator in extended character class (no preceding operand)
 
 /[--]/alt_extended_class
-Failed: error 209 at offset 3: unexpected operator in character class (no preceding operand)
+Failed: error 209 at offset 3: unexpected operator in extended character class (no preceding operand)
 
 /[a---b]/alt_extended_class
-Failed: error 208 at offset 5: invalid operator in character class
+Failed: error 208 at offset 5: invalid operator in extended character class
 
 /[a----b]/alt_extended_class
-Failed: error 208 at offset 6: invalid operator in character class
+Failed: error 208 at offset 6: invalid operator in extended character class
 
 /[a&&&b]/alt_extended_class
-Failed: error 208 at offset 5: invalid operator in character class
+Failed: error 208 at offset 5: invalid operator in extended character class
 
 /[a|||b]/alt_extended_class
-Failed: error 208 at offset 5: invalid operator in character class
+Failed: error 208 at offset 5: invalid operator in extended character class
 
 /[a~~~b]/alt_extended_class
-Failed: error 208 at offset 5: invalid operator in character class
+Failed: error 208 at offset 5: invalid operator in extended character class
 
 /[a~~~~b]/alt_extended_class
-Failed: error 208 at offset 6: invalid operator in character class
+Failed: error 208 at offset 6: invalid operator in extended character class
 
 /[a~~/alt_extended_class
 Failed: error 106 at offset 4: missing terminating ] for character class
 
 /[a~~~/alt_extended_class
-Failed: error 208 at offset 5: invalid operator in character class
+Failed: error 208 at offset 5: invalid operator in extended character class
 
 /[a~~~~/alt_extended_class
-Failed: error 208 at offset 6: invalid operator in character class
+Failed: error 208 at offset 6: invalid operator in extended character class
 
 /[a||b&&c]/alt_extended_class
-Failed: error 211 at offset 7: brackets needed to clarify operator precedence in character class
+Failed: error 211 at offset 7: square brackets needed to clarify operator precedence in extended character class
 
 /[a||b~~c]/alt_extended_class
-Failed: error 211 at offset 7: brackets needed to clarify operator precedence in character class
+Failed: error 211 at offset 7: square brackets needed to clarify operator precedence in extended character class
 
 /[a~~b&&c]/alt_extended_class
-Failed: error 211 at offset 7: brackets needed to clarify operator precedence in character class
+Failed: error 211 at offset 7: square brackets needed to clarify operator precedence in extended character class
 
 /[a--b~~c]/alt_extended_class
-Failed: error 211 at offset 7: brackets needed to clarify operator precedence in character class
+Failed: error 211 at offset 7: square brackets needed to clarify operator precedence in extended character class
 
 /[a--b&&c]/alt_extended_class
-Failed: error 211 at offset 7: brackets needed to clarify operator precedence in character class
+Failed: error 211 at offset 7: square brackets needed to clarify operator precedence in extended character class
 
 /[a||b--c]/alt_extended_class
-Failed: error 211 at offset 7: brackets needed to clarify operator precedence in character class
+Failed: error 211 at offset 7: square brackets needed to clarify operator precedence in extended character class
 
 /[a||[b--c]]/alt_extended_class
     a
@@ -20783,11 +20705,7 @@ Failed: error 150 at offset 5: invalid range in character class
 /[abc -- b]+/B,alt_extended_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[ a-c]
-          cls:[ b]
-          op: --
-        ]++
+        [ac]++
         Ket
         End
 ------------------------------------------------------------------
@@ -20802,13 +20720,34 @@ Failed: error 150 at offset 5: invalid range in character class
 No match
 
 /[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[z]&&a]]]]]]]]]]]]]]]/alt_extended_class
-Failed: error 207 at offset 115: character class nesting is too deep
+Failed: error 207 at offset 115: extended character class nesting is too deep
 
 /[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a[b]&&a[a&&a[z]]]]]]]]]]]]]]]]/alt_extended_class
-Failed: error 207 at offset 118: character class nesting is too deep
+Failed: error 207 at offset 118: extended character class nesting is too deep
 
 /[z&/alt_extended_class
 Failed: error 106 at offset 3: missing terminating ] for character class
+
+/[[^]~~[^]]/B,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        []
+        Ket
+        End
+------------------------------------------------------------------
+\= Expect no match
+    a
+No match
+
+/[^[[^]~~[^]]]/B,alt_extended_class,allow_empty_class
+------------------------------------------------------------------
+        Bra
+        AllAny
+        Ket
+        End
+------------------------------------------------------------------
+    a
+ 0: a
 
 # --------------
 
@@ -20818,9 +20757,7 @@ Failed: error 106 at offset 3: missing terminating ] for character class
 /(?[ []] ])/B,allow_empty_class
 ------------------------------------------------------------------
         Bra
-        eclass[
-          cls:[\]]
-        ]
+        [\]]
         Ket
         End
 ------------------------------------------------------------------
@@ -20865,25 +20802,25 @@ Failed: error 103 at offset 6: unrecognized character follows \
 # We can't test error cases in testinput1
 
 /(?[])/
-Failed: error 214 at offset 4: empty expression in character class
+Failed: error 214 at offset 4: empty expression in extended character class
 
 /(?[/
 Failed: error 106 at offset 3: missing terminating ] for character class
 
 /(?[]/
-Failed: error 214 at offset 4: empty expression in character class
+Failed: error 214 at offset 4: empty expression in extended character class
 
 /(?[\n/
 Failed: error 106 at offset 5: missing terminating ] for character class
 
 /(?[\n]/
-Failed: error 215 at offset 6: unexpected ] with no following parenthesis in (?[...
+Failed: error 215 at offset 6: terminating ] with no following closing parenthesis in (?[...]
 
 /(?[\n]z)/
-Failed: error 215 at offset 6: unexpected ] with no following parenthesis in (?[...
+Failed: error 215 at offset 6: terminating ] with no following closing parenthesis in (?[...]
 
 /(?[\n] )/
-Failed: error 215 at offset 6: unexpected ] with no following parenthesis in (?[...
+Failed: error 215 at offset 6: terminating ] with no following closing parenthesis in (?[...]
 
 /(?[(/
 Failed: error 114 at offset 4: missing closing parenthesis
@@ -20895,16 +20832,16 @@ Failed: error 106 at offset 5: missing terminating ] for character class
 Failed: error 106 at offset 6: missing terminating ] for character class
 
 /(?[ \n + () ])/
-Failed: error 214 at offset 11: empty expression in character class
+Failed: error 214 at offset 11: empty expression in extended character class
 
 /(?[1])/
-Failed: error 216 at offset 4: unexpected character in (?[...]) character class
+Failed: error 216 at offset 4: unexpected character in (?[...]) extended character class
 
 /(?[a])/
-Failed: error 216 at offset 4: unexpected character in (?[...]) character class
+Failed: error 216 at offset 4: unexpected character in (?[...]) extended character class
 
 /(?[a-c])/
-Failed: error 216 at offset 4: unexpected character in (?[...]) character class
+Failed: error 216 at offset 4: unexpected character in (?[...]) extended character class
 
 /(?[(])/
 Failed: error 114 at offset 4: missing closing parenthesis
@@ -20916,49 +20853,49 @@ Failed: error 114 at offset 6: missing closing parenthesis
 Failed: error 122 at offset 6: unmatched closing parenthesis
 
 /(?[^\n])/
-Failed: error 209 at offset 4: unexpected operator in character class (no preceding operand)
+Failed: error 209 at offset 4: unexpected operator in extended character class (no preceding operand)
 
 /(?[ \n \t ])/
-Failed: error 213 at offset 9: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 9: unexpected expression in extended character class (no preceding operator)
 
 /(?[ \d \t ])/
-Failed: error 213 at offset 9: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 9: unexpected expression in extended character class (no preceding operator)
 
 /(?[ [\n] \t ])/
-Failed: error 213 at offset 11: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 11: unexpected expression in extended character class (no preceding operator)
 
 /(?[ (\n) \t ])/
-Failed: error 213 at offset 11: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 11: unexpected expression in extended character class (no preceding operator)
 
 /(?[ [:alpha:] \t ])/
-Failed: error 213 at offset 16: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 16: unexpected expression in extended character class (no preceding operator)
 
 /(?[ \n + \t \d ])/
-Failed: error 213 at offset 14: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 14: unexpected expression in extended character class (no preceding operator)
 
 /(?[ !\n \t ])/
-Failed: error 213 at offset 10: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 10: unexpected expression in extended character class (no preceding operator)
 
 /(?[ \n [:alpha:] ])/
-Failed: error 213 at offset 16: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 16: unexpected expression in extended character class (no preceding operator)
 
 /(?[ \n [\d] ])/
-Failed: error 213 at offset 8: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 8: unexpected expression in extended character class (no preceding operator)
 
 /(?[ \n (\t) ])/
-Failed: error 213 at offset 8: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 8: unexpected expression in extended character class (no preceding operator)
 
 /(?[ \n !\t ])/
-Failed: error 213 at offset 8: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 8: unexpected expression in extended character class (no preceding operator)
 
 /(?[ \n \t ])/
-Failed: error 213 at offset 9: unexpected expression in character class (no preceding operator)
+Failed: error 213 at offset 9: unexpected expression in extended character class (no preceding operator)
 
 /(?[:graph:])/
-Failed: error 216 at offset 4: unexpected character in (?[...]) character class
+Failed: error 216 at offset 4: unexpected character in (?[...]) extended character class
 
 /(?[\Qn\E])/
-Failed: error 216 at offset 6: unexpected character in (?[...]) character class
+Failed: error 216 at offset 6: unexpected character in (?[...]) extended character class
 
 # maximum depth tests
 
@@ -20972,13 +20909,13 @@ No match
 No match
 
 /(?[\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+([\n]&\n))))))))))))))])/
-Failed: error 207 at offset 158: character class nesting is too deep
+Failed: error 207 at offset 158: extended character class nesting is too deep
 
 /(?[\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n&[\n]))))))))))))))])/
-Failed: error 207 at offset 161: character class nesting is too deep
+Failed: error 207 at offset 161: extended character class nesting is too deep
 
 /(?[\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+(\n+[a]&\n+((\n)&\n))))))))))))))])/
-Failed: error 207 at offset 158: character class nesting is too deep
+Failed: error 207 at offset 158: extended character class nesting is too deep
 
 # --------------
 
@@ -21062,8 +20999,827 @@ Failed: error 106 at offset 3: missing terminating ] for character class
 /[\E/
 Failed: error 106 at offset 3: missing terminating ] for character class
 
+/[\^z]/B
+------------------------------------------------------------------
+        Bra
+        [\^z]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[ \^]/B
+------------------------------------------------------------------
+        Bra
+        [ ^]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[\\z]/B
+------------------------------------------------------------------
+        Bra
+        [\\z]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[0-z]/B
+------------------------------------------------------------------
+        Bra
+        [0-z]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[0\-z]/B
+------------------------------------------------------------------
+        Bra
+        [\-0z]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[]z]/B
+------------------------------------------------------------------
+        Bra
+        [\]z]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[ \]]/B
+------------------------------------------------------------------
+        Bra
+        [ \]]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[ --]/B
+------------------------------------------------------------------
+        Bra
+        [ -\-]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[A-\]]/B
+------------------------------------------------------------------
+        Bra
+        [A-\]]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[A-\\]/B
+------------------------------------------------------------------
+        Bra
+        [A-\\]
+        Ket
+        End
+------------------------------------------------------------------
+
+/[\A]/
+Failed: error 107 at offset 2: escape sequence is invalid in character class
+
+/[\Z]/
+Failed: error 107 at offset 2: escape sequence is invalid in character class
+
+/[\z]/
+Failed: error 107 at offset 2: escape sequence is invalid in character class
+
+/[\G]/
+Failed: error 107 at offset 2: escape sequence is invalid in character class
+
+/[\K]/
+Failed: error 107 at offset 2: escape sequence is invalid in character class
+
+/[\g<1>]/
+    <
+ 0: <
+    g
+ 0: g
+\= Expect no match
+    \\
+No match
+
+/[\k<1>]/
+    <
+ 0: <
+    k
+ 0: k
+\= Expect no match
+    \\
+No match
+
+/[\u{ 1z}]/alt_bsux,extra_alt_bsux
+    u
+ 0: u
+    {
+ 0: {
+    }
+ 0: }
+    \x20
+ 0:  
+    1
+ 0: 1
+\= Expect no match
+    \\
+No match
+
+/[a\x{e1}]/iB
+------------------------------------------------------------------
+        Bra
+        [Aa\xe1]
+        Ket
+        End
+------------------------------------------------------------------
+    a
+ 0: a
+    A
+ 0: A
+    \x{e1}
+ 0: \xe1
+
+# --------------
+
+# Attempt at full coverage of the substitution buffer-management code - not
+# just covering each line in each macro, but covering each instantiation of each
+# line in those macros.
+
+#
+# CHECKMEMCPY tests
+#
+# Four conditions for CHECKMEMCPY:
+#   no overflow;
+#   first overflow (with/without substitute_overflow_length);
+#   overflow after previous overflow
+# Additionally some CHECKMEMCPYs have a substitute_replacement_only branch.
+#
+
+# pre-start-offset fragment
+# no "overflow after previous overflow" condition
+/a/
+    XYaZ\=offset=2,replace=foo
+ 1: XYfooZ
+    XYaZ\=offset=2,replace=[1]foo
+Failed: error -48: no more memory
+    XYaZ\=offset=2,substitute_overflow_length,replace=[1]foo
+Failed: error -48: no more memory: 7 code units are needed
+    XYaZ\=offset=2,substitute_replacement_only,replace=foo
+ 1: foo
+
+# pre-match fragment
+/a/
+    XYaZ\=replace=foo
+ 1: XYfooZ
+    XYaZ\=replace=[1]foo
+Failed: error -48: no more memory
+    XYaZ\=substitute_overflow_length,replace=[1]foo
+Failed: error -48: no more memory: 7 code units are needed
+    XXYaZ\=offset=2,substitute_overflow_length,replace=[1]foo
+Failed: error -48: no more memory: 8 code units are needed
+    XYaZ\=substitute_replacement_only,replace=foo
+ 1: foo
+
+# empty match bumpalong
+/(?<=abc)(|DEF)/g
+    abcDEFabcZ\=replace=+
+ 3: abc++abc+Z
+    abcDEFabcZ\=replace=[5]+
+Failed: error -48: no more memory
+    abcDEFabcZ\=substitute_overflow_length,replace=[5]+
+Failed: error -48: no more memory: 11 code units are needed
+    abcDEFabcZ\=replace=[9]+
+Failed: error -48: no more memory
+    abcDEFabcZ\=substitute_overflow_length,replace=[9]+
+Failed: error -48: no more memory: 11 code units are needed
+    abcDEFabcZ\=substitute_overflow_length,replace=[1]+
+Failed: error -48: no more memory: 11 code units are needed
+    abcDEFabcZ\=substitute_replacement_only,replace=+
+ 3: +++
+
+# literal replacement
+/a/
+    XYaZ\=substitute_literal,replace=$0
+ 1: XY$0Z
+    XYaZ\=substitute_literal,replace=[3]$0
+Failed: error -48: no more memory
+    XYaZ\=substitute_literal,substitute_overflow_length,replace=[3]$0
+Failed: error -48: no more memory: 6 code units are needed
+    XYaZ\=substitute_literal,substitute_overflow_length,replace=[1]$0
+Failed: error -48: no more memory: 6 code units are needed
+
+# a MARK
+/(*:pear)apple/
+    XappleY\=replace=${*MARK}
+ 1: XpearY
+    XappleY\=replace=[3]${*MARK}
+Failed: error -48: no more memory
+    XappleY\=substitute_overflow_length,replace=[3]${*MARK}
+Failed: error -48: no more memory: 7 code units are needed
+    XXappleY\=substitute_overflow_length,replace=[1]${*MARK}
+Failed: error -48: no more memory: 8 code units are needed
+
+# a subject fragment
+/a(bb)c/
+    XabbcY\=replace=$1
+ 1: XbbY
+    XabbcY\=replace=[2]$1
+Failed: error -48: no more memory
+    XabbcY\=substitute_overflow_length,replace=[2]$1
+Failed: error -48: no more memory: 5 code units are needed
+    XXabbcY\=substitute_overflow_length,replace=[1]$1
+Failed: error -48: no more memory: 6 code units are needed
+
+# a zero-length subject fragment
+/a()c/
+    XacY\=replace=$1
+ 1: XY
+    XacY\=replace=[2]$1
+Failed: error -48: no more memory
+    XacY\=substitute_overflow_length,replace=[2]$1
+Failed: error -48: no more memory: 3 code units are needed
+
+# a data character via an escape
+/abc/substitute_extended
+    XabcY\=replace=\x{48}
+ 1: XHY
+    XabcY\=replace=[1]\x{48}
+Failed: error -48: no more memory
+    XabcY\=substitute_overflow_length,replace=[1]\x{48}
+Failed: error -48: no more memory: 4 code units are needed
+    XXabcY\=substitute_overflow_length,replace=[1]\x{48}
+Failed: error -48: no more memory: 5 code units are needed
+
+# a replacement literal character
+/abc/
+    XabcY\=replace=Z
+ 1: XZY
+    XabcY\=replace=[1]Z
+Failed: error -48: no more memory
+    XabcY\=substitute_overflow_length,replace=[1]Z
+Failed: error -48: no more memory: 4 code units are needed
+    XXabcY\=substitute_overflow_length,replace=[1]Z
+Failed: error -48: no more memory: 5 code units are needed
+
+# a cancelled substitution
+# no "overflow after previous overflow" condition
+/abc/substitute_skip=1
+    XabcY\=replace=Z
+ 1(1) Old 1 4 "abc" New 1 2 "Z SKIPPED"
+ 1: XabcY
+    XabcY\=replace=[3]Z
+ 1(1) Old 1 4 "abc" New 1 2 "Z SKIPPED"
+Failed: error -48: no more memory
+    XabcY\=substitute_overflow_length,replace=[3]Z
+ 1(1) Old 1 4 "abc" New 1 2 "Z SKIPPED"
+Failed: error -48: no more memory: 6 code units are needed
+    XabcY\=substitute_replacement_only,replace=Z
+ 1(1) Old 1 4 "abc" New 0 1 "Z SKIPPED"
+ 1: 
+
+# the rest of the subject
+/abc/
+    XabcYY\=replace=Z
+ 1: XZYY
+    XabcYY\=replace=[3]Z
+Failed: error -48: no more memory
+    XabcYY\=substitute_overflow_length,replace=[3]Z
+Failed: error -48: no more memory: 5 code units are needed
+    XabcYY\=substitute_overflow_length,replace=[1]Z
+Failed: error -48: no more memory: 5 code units are needed
+    XabcYY\=substitute_replacement_only,replace=Z
+ 1: Z
+
+# the trailing NULL
+/abc/
+    XabcY\=replace=Z
+ 1: XZY
+    XabcY\=replace=[3]Z
+Failed: error -48: no more memory
+    XabcY\=substitute_overflow_length,replace=[3]Z
+Failed: error -48: no more memory: 4 code units are needed
+    XabcY\=substitute_overflow_length,replace=[1]Z
+Failed: error -48: no more memory: 4 code units are needed
+
+#
+# CHECKCASECPY tests
+#
+# The same four conditions for CHECKCASECPY as for CHECKMEMCPY:
+#   no overflow;
+#   first overflow (with/without substitute_overflow_length);
+#   overflow after previous overflow
+# Also the condition where CHECKCASECPY isn't called due to a custom callout
+#
+
+# a MARK
+/(*:pear)apple/substitute_extended
+    XappleY\=replace=\U${*MARK}
+ 1: XPEARY
+    XappleY\=replace=[3]\U${*MARK}
+Failed: error -48: no more memory
+    XappleY\=substitute_overflow_length,replace=[3]\U${*MARK}
+Failed: error -48: no more memory: 7 code units are needed
+    XXappleY\=substitute_overflow_length,replace=[1]\U${*MARK}
+Failed: error -48: no more memory: 8 code units are needed
+    XappleY\=substitute_case_callout,replace=\U${*MARK}
+ 1: XpeBrY
+
+# a subject fragment
+/a(bb)c/substitute_extended
+    XabbcY\=replace=\U$1
+ 1: XBBY
+    XabbcY\=replace=[2]\U$1
+Failed: error -48: no more memory
+    XabbcY\=substitute_overflow_length,replace=[2]\U$1
+Failed: error -48: no more memory: 5 code units are needed
+    XXabbcY\=substitute_overflow_length,replace=[1]\U$1
+Failed: error -48: no more memory: 6 code units are needed
+    XabbcY\=substitute_case_callout,replace=\U$1
+ 1: XbbY
+
+# a zero-length subject fragment
+/a()c/substitute_extended
+    XacY\=replace=\U$1
+ 1: XY
+    XacY\=replace=[2]\U$1
+Failed: error -48: no more memory
+    XacY\=substitute_overflow_length,replace=[2]\U$1
+Failed: error -48: no more memory: 3 code units are needed
+
+# a data character via an escape
+/abc/substitute_extended
+    XabcY\=replace=\U\x{48}
+ 1: XHY
+    XabcY\=replace=[1]\U\x{48}
+Failed: error -48: no more memory
+    XabcY\=substitute_overflow_length,replace=[1]\U\x{48}
+Failed: error -48: no more memory: 4 code units are needed
+    XXabcY\=substitute_overflow_length,replace=[1]\U\x{48}
+Failed: error -48: no more memory: 5 code units are needed
+    XabcY\=substitute_case_callout,replace=\U\x{48}
+ 1: XHY
+
+# a replacement literal character
+/abc/substitute_extended
+    XabcY\=replace=\UZ
+ 1: XZY
+    XabcY\=replace=[1]\UZ
+Failed: error -48: no more memory
+    XabcY\=substitute_overflow_length,replace=[1]\UZ
+Failed: error -48: no more memory: 4 code units are needed
+    XXabcY\=substitute_overflow_length,replace=[1]\UZ
+Failed: error -48: no more memory: 5 code units are needed
+    XabcY\=substitute_case_callout,replace=\UZ
+ 1: XZY
+
+#
+# DELAYEDFORCECASE tests
+#
+# Some different triggering conditions for DELAYEDFORCECASE:
+#   no overflow;
+#   first overflow (with/without substitute_overflow_length);
+#   if there was a previous overflow, then the case callout can't be invoked
+# Also, the CASEERROR branch.
+# Also, the branch for where chars_outstanding is zero, both with and without
+#   a previous overflow.
+#
+
+# on set casing mode
+/abc/substitute_extended,substitute_case_callout
+    XabcY\=replace=\Uf\Lq
+ 1: XSSqY
+    XabcY\=replace=[2]\Uf\Lq
+Failed: error -48: no more memory
+    XabcY\=substitute_overflow_length,replace=[2]\Uf\Lq
+Failed: error -48: no more memory: 16 code units are needed
+    XabcY\=substitute_overflow_length,replace=[1]\Uf\Lq
+Failed: error -48: no more memory: 25 code units are needed
+    XabcY\=replace=\U!\Lq
+Failed: error -69: error performing replacement case transformation
+    XabcY\=replace=\U\Lq
+ 1: XqY
+    XXabcY\=substitute_overflow_length,replace=[1]\U\Lq
+Failed: error -48: no more memory: 15 code units are needed
+
+# trailing fragment
+/abc/substitute_extended,substitute_case_callout
+    XabcY\=replace=f
+ 1: XfY
+    XabcY\=replace=\Uf
+ 1: XSSY
+    XabcY\=replace=[2]\Uf
+Failed: error -48: no more memory
+    XabcY\=substitute_overflow_length,replace=[2]\Uf
+Failed: error -48: no more memory: 5 code units are needed
+    XabcY\=substitute_overflow_length,replace=[1]\Uf
+Failed: error -48: no more memory: 14 code units are needed
+    XabcY\=replace=\U!
+Failed: error -69: error performing replacement case transformation
+    XabcY\=replace=\U
+ 1: XY
+    XXabcY\=substitute_overflow_length,replace=[1]\U
+Failed: error -48: no more memory: 4 code units are needed
+
+#
+# do_case_copy tests
+#
+
+/aa/i,substitute_extended
+    XaaY\=replace=\Uaa\uaa\LAA\lAA\U\lAA\L\uaa\u\LaaA\l\UAAa
+ 1: XAAAaaaaAaAAaAaaaAAY
+    XaaY\=replace=[1]\uaa
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\uaa
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\uaa
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\uaa
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\uaa
+ 1: XAaY
+    XaaY\=replace=[1]\u$0
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\u$0
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\u$0
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\u$0
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\u$0
+ 1: XAaY
+    XaaY\=replace=[1]\lAA
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\lAA
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\lAA
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\lAA
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\lAA
+ 1: XaAY
+    XAAY\=replace=[1]\l$0
+Failed: error -48: no more memory
+    XAAY\=replace=[2]\l$0
+Failed: error -48: no more memory
+    XAAY\=replace=[3]\l$0
+Failed: error -48: no more memory
+    XAAY\=replace=[4]\l$0
+Failed: error -48: no more memory
+    XAAY\=replace=[5]\l$0
+ 1: XaAY
+    XaaY\=replace=[1]\l\UAa
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\l\UAa
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\l\UAa
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\l\UAa
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\l\UAa
+ 1: XaAY
+    XAaY\=replace=[1]\l\U$0
+Failed: error -48: no more memory
+    XAaY\=replace=[2]\l\U$0
+Failed: error -48: no more memory
+    XAaY\=replace=[3]\l\U$0
+Failed: error -48: no more memory
+    XAaY\=replace=[4]\l\U$0
+Failed: error -48: no more memory
+    XAaY\=replace=[5]\l\U$0
+ 1: XaAY
+    XaaY\=replace=[1]\u\LaA
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\u\LaA
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\u\LaA
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\u\LaA
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\u\LaA
+ 1: XAaY
+    XaAY\=replace=[1]\u\L$0
+Failed: error -48: no more memory
+    XaAY\=replace=[2]\u\L$0
+Failed: error -48: no more memory
+    XaAY\=replace=[3]\u\L$0
+Failed: error -48: no more memory
+    XaAY\=replace=[4]\u\L$0
+Failed: error -48: no more memory
+    XaAY\=replace=[5]\u\L$0
+ 1: XAaY
+
+/aa/i,substitute_extended,substitute_overflow_length
+    XaaY\=replace=[1]\uaa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[2]\uaa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[3]\uaa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\uaa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\uaa
+ 1: XAaY
+    XaaY\=replace=[1]\u$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[2]\u$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[3]\u$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\u$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\u$0
+ 1: XAaY
+    XaaY\=replace=[1]\lAA
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[2]\lAA
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[3]\lAA
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\lAA
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\lAA
+ 1: XaAY
+    XAAY\=replace=[1]\l$0
+Failed: error -48: no more memory: 5 code units are needed
+    XAAY\=replace=[2]\l$0
+Failed: error -48: no more memory: 5 code units are needed
+    XAAY\=replace=[3]\l$0
+Failed: error -48: no more memory: 5 code units are needed
+    XAAY\=replace=[4]\l$0
+Failed: error -48: no more memory: 5 code units are needed
+    XAAY\=replace=[5]\l$0
+ 1: XaAY
+    XaaY\=replace=[1]\l\UAa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[2]\l\UAa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[3]\l\UAa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\l\UAa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\l\UAa
+ 1: XaAY
+    XAaY\=replace=[1]\l\U$0
+Failed: error -48: no more memory: 5 code units are needed
+    XAaY\=replace=[2]\l\U$0
+Failed: error -48: no more memory: 5 code units are needed
+    XAaY\=replace=[3]\l\U$0
+Failed: error -48: no more memory: 5 code units are needed
+    XAaY\=replace=[4]\l\U$0
+Failed: error -48: no more memory: 5 code units are needed
+    XAaY\=replace=[5]\l\U$0
+ 1: XaAY
+    XaaY\=replace=[1]\u\LaA
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[2]\u\LaA
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[3]\u\LaA
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\u\LaA
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\u\LaA
+ 1: XAaY
+    XaAY\=replace=[1]\u\L$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaAY\=replace=[2]\u\L$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaAY\=replace=[3]\u\L$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaAY\=replace=[4]\u\L$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaAY\=replace=[5]\u\L$0
+ 1: XAaY
+
+/aa/i,substitute_extended,substitute_case_callout
+    XaaY\=replace=\Uaa\uaa\LBB\lBB\U\lBB\L\uaa\u\LaaB\l\UBBa
+ 1: XBBBaaaaBaBBaBaaaBBY
+    XaaY\=replace=[1]\uaa
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\uaa
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\uaa
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\uaa
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\uaa
+ 1: XBaY
+    XaaY\=replace=[1]\u$0
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\u$0
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\u$0
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\u$0
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\u$0
+ 1: XBaY
+    XaaY\=replace=[1]\lBB
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\lBB
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\lBB
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\lBB
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\lBB
+ 1: XaBY
+    XBBY\=replace=[1]\l$0
+Failed: error -48: no more memory
+    XBBY\=replace=[2]\l$0
+Failed: error -48: no more memory
+    XBBY\=replace=[3]\l$0
+Failed: error -48: no more memory
+    XBBY\=replace=[4]\l$0
+Failed: error -48: no more memory
+    XBBY\=replace=[5]\l$0
+ 0: XBBY
+    XaaY\=replace=[1]\l\UBa
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\l\UBa
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\l\UBa
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\l\UBa
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\l\UBa
+ 1: XaBY
+    XBaY\=replace=[1]\l\U$0
+Failed: error -48: no more memory
+    XBaY\=replace=[2]\l\U$0
+Failed: error -48: no more memory
+    XBaY\=replace=[3]\l\U$0
+Failed: error -48: no more memory
+    XBaY\=replace=[4]\l\U$0
+Failed: error -48: no more memory
+    XBaY\=replace=[5]\l\U$0
+ 0: XBaY
+    XaaY\=replace=[1]\u\LaB
+Failed: error -48: no more memory
+    XaaY\=replace=[2]\u\LaB
+Failed: error -48: no more memory
+    XaaY\=replace=[3]\u\LaB
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\u\LaB
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\u\LaB
+ 1: XBaY
+    XaBY\=replace=[1]\u\L$0
+Failed: error -48: no more memory
+    XaBY\=replace=[2]\u\L$0
+Failed: error -48: no more memory
+    XaBY\=replace=[3]\u\L$0
+Failed: error -48: no more memory
+    XaBY\=replace=[4]\u\L$0
+Failed: error -48: no more memory
+    XaBY\=replace=[5]\u\L$0
+ 0: XaBY
+
+/aa/i,substitute_extended,substitute_case_callout,substitute_overflow_length
+    XaaY\=replace=[1]\uaa
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[2]\uaa
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[3]\uaa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\uaa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\uaa
+ 1: XBaY
+    XaaY\=replace=[1]\u$0
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[2]\u$0
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[3]\u$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\u$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\u$0
+ 1: XBaY
+    XaaY\=replace=[1]\lBB
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[2]\lBB
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[3]\lBB
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\lBB
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\lBB
+ 1: XaBY
+    XBBY\=replace=[1]\l$0
+Failed: error -48: no more memory: 5 code units are needed
+    XBBY\=replace=[2]\l$0
+Failed: error -48: no more memory: 5 code units are needed
+    XBBY\=replace=[3]\l$0
+Failed: error -48: no more memory: 5 code units are needed
+    XBBY\=replace=[4]\l$0
+Failed: error -48: no more memory: 5 code units are needed
+    XBBY\=replace=[5]\l$0
+ 0: XBBY
+    XaaY\=replace=[1]\l\UBa
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[2]\l\UBa
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[3]\l\UBa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\l\UBa
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\l\UBa
+ 1: XaBY
+    XBaY\=replace=[1]\l\U$0
+Failed: error -48: no more memory: 5 code units are needed
+    XBaY\=replace=[2]\l\U$0
+Failed: error -48: no more memory: 5 code units are needed
+    XBaY\=replace=[3]\l\U$0
+Failed: error -48: no more memory: 5 code units are needed
+    XBaY\=replace=[4]\l\U$0
+Failed: error -48: no more memory: 5 code units are needed
+    XBaY\=replace=[5]\l\U$0
+ 0: XBaY
+    XaaY\=replace=[1]\u\LaB
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[2]\u\LaB
+Failed: error -48: no more memory: 15 code units are needed
+    XaaY\=replace=[3]\u\LaB
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[4]\u\LaB
+Failed: error -48: no more memory: 5 code units are needed
+    XaaY\=replace=[5]\u\LaB
+ 1: XBaY
+    XaBY\=replace=[1]\u\L$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaBY\=replace=[2]\u\L$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaBY\=replace=[3]\u\L$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaBY\=replace=[4]\u\L$0
+Failed: error -48: no more memory: 5 code units are needed
+    XaBY\=replace=[5]\u\L$0
+ 0: XaBY
+
+/aa/substitute_extended,substitute_case_callout
+    XaaY\=replace=\l\U!a
+Failed: error -69: error performing replacement case transformation
+    XaaY\=replace=\l\Ua!
+Failed: error -69: error performing replacement case transformation
+    XaaY\=replace=\ufa
+ 1: XSSaY
+    XaaY\=replace=[3]\ufa
+Failed: error -48: no more memory
+    XaaY\=replace=\l\Uaoo
+ 1: XaOOOOY
+    XaaY\=replace=[4]\l\Uaoo
+Failed: error -48: no more memory
+    XaaY\=replace=\l\UPa
+ 1: XppBY
+    XaaY\=replace=[3]\l\UPa
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\l\UPa
+Failed: error -48: no more memory
+    XaaY\=replace=\l\UPo
+ 1: XppOOY
+    XaaY\=replace=[3]\l\UPo
+Failed: error -48: no more memory
+    XaaY\=replace=[4]\l\UPo
+Failed: error -48: no more memory
+    XaaY\=replace=\l\UPpp
+ 1: XppPY
+    XaaY\=replace=[4]\l\UPpp
+Failed: error -48: no more memory
+    XaaY\=replace=[5]\l\UPpp
+Failed: error -48: no more memory
+
+#
+# special test-callback case transformation tests
+#
+
+/aa/substitute_extended,substitute_case_callout
+    XaaY\=replace=\l!
+Failed: error -69: error performing replacement case transformation
+    XaaY\=replace=\ua\lB
+ 1: XBaY
+    XaaY\=replace=\LdDZ\UdDZ\ud\uD\uZ
+ 1: XdddZZZDDDY
+    XaaY\=replace=\uf\Uf\Lf\Us\Ls\uS\lS
+ 1: XSSSSfSsSsY
+    XaaY\=replace=\LOO\LOQ\UOO\uo\lo
+ 1: XoOQOOOOoY
+    XaaY\=replace=\upq\upp\lpp\Upp\Lpp\lP\uP
+ 1: XpqppppPppppPY
+    XaaY\=replace=\ll\ul\Ul\LMmNn\UMmNn
+ 1: XlMnMNmmnnMMNNY
+    XaaY\=replace=\Uac\Uaca\Uak\Uaka\Lck\LBK\LBKB\LBK \UK
+ 1: XBKBKBBKBKBckacakaac KY
+    Xaay\=replace=\u\Lqj\u\Lij\u\LIj\u\LiJ\u\LIJ\u\Liq\u\Lij\Uij\UiIjJ\LiIjJ
+ 1: XqjIJIJIJIJIqIJIJIIJJiijjy
+    Xaay\=replace=\Uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ 1: XBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBy
+
+# --------------
+
 # End of testinput2
-Error -70: PCRE2_ERROR_BADDATA (unknown error number)
+Error -80: PCRE2_ERROR_BADDATA (unknown error number)
 Error -62: bad serialized data
 Error -2: partial match
 Error -1: no match

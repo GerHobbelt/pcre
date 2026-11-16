@@ -19,6 +19,22 @@ top directory.
 Files in the maint directory
 ============================
 
+132html
+  A Perl script to convert man pages to HTML (.1 and .3 files "two" HTML),
+  used by PrepareRelease.
+
+CheckMan
+  A Perl script to validate the syntax in PCRE2 man pages, used by
+  PrepareRelease.
+
+CheckMan
+  A Perl script to clean up the nroff output in PCRE2 man pages, used by
+  PrepareRelease.
+
+Detrail
+  A Perl script to remove trailing whitespace from PCRE2 files, used by
+  PrepareRelease.
+
 GenerateCommon.py
   A Python module containing data and functions that are used by the other
   Generate scripts.
@@ -44,9 +60,17 @@ GenerateUcpTables.py
   GenerateCommon.py and Unicode data files. The generated file contains tables
   for looking up Unicode property names.
 
+manifest-*
+  Data files used to verify the contents of the distribution tarball and
+  `make install` file lists.
+
 ManyConfigTests
   A shell script that runs "configure, make, test" a number of times with
   different configuration settings.
+
+PrepareRelease
+  A shell script to ensure that all auto-generated outputs are ready for
+  release.
 
 pcre2_chartables.c.non-standard
   This is a set of character tables that came from a Windows system. It has
@@ -55,6 +79,11 @@ pcre2_chartables.c.non-standard
 
 README
   This file.
+
+RunManifestTest
+RunManifestTest.ps1
+  Scripts to generate and verify a list of files against an expected 'manifest'
+  detailing what the directory should contain.
 
 Unicode.tables
   The files in this directory were downloaded from the Unicode web site. They
@@ -130,6 +159,23 @@ are automatically generated from the Unicode data files. By default, the files
 are written to testinput and testoutput in the current directory, but they
 should be moved to replace the files inside the main testdata directory and
 that are being used for tests 27 or 26.
+
+In summary:
+
+```
+./GenerateUcd.py       ../src/pcre2_ucd.c
+./GenerateUcpHeader.py ../src/pcre2_ucp.h
+./GenerateUcpTables.py ../src/pcre2_ucptables.c
+./GenerateTest.py
+mv testinput ../testdata/testinput27
+mv testoutput ../testdata/testoutput27
+
+...compile ucptest.c
+for i in 1 2; do
+  ./ucptest < ucptestdata/testinput$i > testoutput$i
+  diff -U3 testoutput$i ucptestdata/testoutput$i
+done
+```
 
 
 Preparing for a PCRE2 release
@@ -350,9 +396,6 @@ years.
   perhaps be used as a way round this problem. However, note that Perl does not
   distinguish: like PCRE2, a name is just an alias for a number in Perl.
 
-. Instead of having #ifdef HAVE_CONFIG_H in each module, put #include
-  "something" and the the #ifdef appears only in one place, in "something".
-
 . Implement something like (?(R2+)... to check outer recursions.
 
 . If Perl ever supports the POSIX notation [[.something.]] PCRE2 should try
@@ -401,7 +444,7 @@ years.
   to do with matches that are close together. Maybe a simpler way would be a
   flag to disable showing matched lines, only valid with either -A or -B?
 
-. There was a suggestiong for a pcre2grep colour default, or possibly a more
+. There was a suggestion for a pcre2grep colour default, or possibly a more
   general PCRE2GREP_OPT, but only for some options - not file names or patterns.
 
 . Breaking loops that match an empty string: perhaps find a way of continuing
@@ -433,8 +476,6 @@ years.
   with lookarounds for \b and \B. Ideally the setting should last till the end
   of the group, which means remembering all previous settings; maybe a fixed
   amount of stack would do - how deep would anyone want to nest these things?
-  See GitHub issue #13 for a compendium of character class issues, including
-  (?[...]) extended classes.
 
 . A user suggested something like --with-build-info to set a build information
   string that could be retrieved by pcre2_config(). However, there's no

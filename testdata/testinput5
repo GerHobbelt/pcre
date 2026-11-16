@@ -339,6 +339,8 @@
 
 /[[:a\x{100}b:]]/utf
 
+/[\p{InvalidOrBadProperty}]/
+
 /a[^]b/utf,allow_empty_class,match_unset_backref
     a\x{1234}b
     a\nb
@@ -863,6 +865,10 @@
 /[^\P{Any}\P{Any}]/B
 
 /[\P{Any}\E]/B
+
+/\p{Any}#\P{Any}![\p{Any}]:[\P{Any}]@[\p{Any}a-z]%[\P{Any}c]/B,utf
+
+/[\P{Any}\P{Any}\P{Any}]![\p{Any}\p{Any}\p{Any}]:[^\P{Any}\P{Any}]@[^\p{Any}\p{Any}]%[^\p{Any}\P{Any}]/B,utf
 
 /(\P{Yi}+\277)/
 
@@ -2542,6 +2548,19 @@
     bI
     bk
 
+/[\x60-\x7f]/i,ucp
+    i
+    I
+
+/[\x60-\xc0]/i,ucp
+    i
+    I
+
+/[\x80-\xc0]/i,ucp
+\= Expect no match
+    i
+    I
+
 # End Turkish casing tests
 
 # TESTS for PCRE2_EXTRA_ASCII_xxx - again, tests with and without.
@@ -3258,6 +3277,232 @@
 \= Expect no match
     _
     2
+    \
+
+/[\p{Thai}&&\p{Nd}]/B,utf,alt_extended_class
+    \x{0e51}
+\= Expect no match
+    0
+    a
+    \x{0e01}
+
+/[\p{Thai}||\p{Nd}]/B,utf,alt_extended_class
+    \x{0e51}
+    \x{0e01}
+    0
+\= Expect no match
+    a
+
+/[\p{Thai}~~\p{Nd}]/B,utf,alt_extended_class
+    \x{0e01}
+    0
+\= Expect no match
+    \x{0e51}
+    a
+
+/[[\p{Thai}&&\p{Nd}]~~[^a]]/B,utf,alt_extended_class
+    \x{0e01}
+    b
+    0
+\= Expect no match
+    a
+    \x{0e51}
+
+/^[\p{Thai}&&\p{Nd}]?$/B,utf,alt_extended_class
+    \x{0e51}
+    \
+\= Expect no match
+    a
+
+/^[\p{Thai}&&\p{Nd}]??$/B,utf,alt_extended_class
+    \x{0e51}
+    \
+\= Expect no match
+    a
+
+/^[\p{Thai}&&\p{Nd}]?+$/B,utf,alt_extended_class
+    \x{0e51}
+    \
+\= Expect no match
+    a
+
+/^[\p{Thai}&&\p{Nd}]{3}$/B,utf,alt_extended_class
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \x{0e51}
+    \
+    a
+
+/^[\p{Thai}&&\p{Nd}]{3,}$/B,utf,alt_extended_class
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \x{0e51}
+    \
+    a
+
+/^[\p{Thai}&&\p{Nd}]{3,}?$/B,utf,alt_extended_class
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \x{0e51}
+    \
+    a
+
+/^[\p{Thai}&&\p{Nd}]{3,}+$/B,utf,alt_extended_class
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \x{0e51}
+    \
+    a
+
+/^[\p{Thai}&&\p{Nd}]{,3}$/B,utf,alt_extended_class
+    \
+    \x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+    a
+
+/^[\p{Thai}&&\p{Nd}]{,3}?$/B,utf,alt_extended_class
+    \
+    \x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+    a
+
+/^[\p{Thai}&&\p{Nd}]{,3}+$/B,utf,alt_extended_class
+    \
+    \x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \x{0e51}\x{0e51}\x{0e51}\x{0e51}
+    a
+
+/^[\p{Thai}&&\p{Nd}]+\x{0e51}$/B,utf,alt_extended_class
+    \x{0e51}\x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \x{0e51}
+    \
+    a
+
+/^[\p{Thai}&&\p{Nd}]+?\x{0e51}$/B,utf,alt_extended_class
+    \x{0e51}\x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \x{0e51}
+    \
+    a
+
+/^[\p{Thai}&&\p{Nd}]++\x{0e51}$/B,utf,alt_extended_class
+\= Expect no match
+    \x{0e51}
+    \x{0e51}\x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+    \
+    a
+
+/^[\p{Thai}&&\p{Nd}]*\x{0e51}$/B,utf,alt_extended_class
+    \x{0e51}
+    \x{0e51}\x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \
+    a
+
+/^[\p{Thai}&&\p{Nd}]*?\x{0e51}$/B,utf,alt_extended_class
+    \x{0e51}
+    \x{0e51}\x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+\= Expect no match
+    \
+    a
+
+/^[\p{Thai}&&\p{Nd}]*+\x{0e51}$/B,utf,alt_extended_class
+\= Expect no match
+    \x{0e51}
+    \x{0e51}\x{0e51}
+    \x{0e51}\x{0e51}\x{0e51}
+    \
+    a
+
+/[^[^\p{Thai}]]/B,utf,alt_extended_class
+    \x{0e51}
+\= Expect no match
+    a
+
+/[^[^\p{L}]]/B,utf,alt_extended_class
+    \x{0e01}
+    a
+\= Expect no match
+    0
+
+/[\pL&&[^\x00-\xFF]]/B,utf,alt_extended_class
+    \x{21e}
+\= Expect no match
+    a
+
+/[\pL&&\x{100}-\x{1000}]{3,6}+/utf,alt_extended_class
+    \x{145}\x{18b}A\x{145}\x{18b}\x{1C2}\x{21a}\x{257}\x{2ae}\x{0145}\x{18b}
+    \x{145}A\x{145}\x{18b}\x{1C2}B
+
+/[\pL&&\x{100}-\x{1000}]{3,6}\x{2A3}/utf,alt_extended_class
+    \x{145}\x{18b}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{2a3}
+    \x{145}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{2a3}
+    \x{2a3}A\x{145}\x{18b}\x{1c2}\x{2a3}\x{2a3}
+    \x{0145}\x{18b}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{145}\x{2a3}
+
+/[\pL&&\x{100}-\x{1000}]{3,6}?\x{2A3}/utf,alt_extended_class
+    \x{145}\x{18b}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{2a3}
+    \x{145}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{2a3}
+    \x{2a3}A\x{145}\x{18b}\x{1c2}\x{2a3}\x{2a3}
+    \x{0145}\x{18b}\x{2a3}A\x{145}\x{18b}\x{1c2}\x{21a}\x{257}\x{2ae}\x{145}\x{2a3}
+
+/[\P{scx=Beng}\P{scx=Deva}\pM--[\x{2000}-\x{3000}]]+/utf,alt_extended_class
+    \x{964}\x{2000}\x{3000}A\x{951}\x{1fff}\x{3001}\x{965}
+
+/[\p{Thai}~~[^]]/B,utf,alt_extended_class,allow_empty_class
+    \x{0d01}
+    a
+\= Expect no match
+    \x{0e01}
+
+/[[]~~[^]]/B,utf,alt_extended_class,allow_empty_class
+    \x{0d01}
+    a
+
+/[[^]~~[]]/B,utf,alt_extended_class,allow_empty_class
+    \x{0d01}
+    a
+
+/[[^]~~[^]]/B,utf,alt_extended_class,allow_empty_class
+\= Expect no match
+    \x{0d01}
+    a
+
+/[[^]||\pL]/B,utf,alt_extended_class,allow_empty_class
+    0
+    a
+
+/[\pL||[^]]/B,utf,alt_extended_class,allow_empty_class
+    0
+    a
+
+/[\pL~~[^]]/B,utf,alt_extended_class,allow_empty_class
+    0
+\= Expect no match
+    a
+
+/[[^]~~\pL]/B,utf,alt_extended_class,allow_empty_class
+    0
+\= Expect no match
+    a
+
+/([\p{Lu}&&\p{sc=Hung}]+?\x{10c81})+#/utf,alt_extended_class
+    \x{10c80}\x{10cb2}\x{10c81}\x{10c85}\x{10cb0}\x{10cf2}\x{10c81}#\x{10c80}\x{10cb2}\x{10c81}\x{10c85}\x{10cb0}\x{10c81}##
 
 /[[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]
 &&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]&&[\pN--[\pC||\x{9F5}]]
@@ -3331,5 +3576,28 @@
 /[\p{Lu}-z]/
 
 /[\pL-z]/
+
+/[a\x{e1}]/iB
+    a
+    A
+    \x{e1}
+
+/[a\x{e1}]/iB,utf
+    a
+    A
+    \x{e1}
+    \x{c1}
+
+/[a\x{e1}]/iB,ucp
+    a
+    A
+    \x{e1}
+    \x{c1}
+
+/[a\x{e1}]/iB,ucp,utf
+    a
+    A
+    \x{e1}
+    \x{c1}
 
 # End of testinput5

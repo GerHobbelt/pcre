@@ -38,13 +38,12 @@ POSSIBILITY OF SUCH DAMAGE.
 -----------------------------------------------------------------------------
 */
 
+
 /* This module contains the function for checking a script run. */
 
-#if defined(HAVE_CONFIG_H) && !defined(PCRE2_AMALGAMETE)
-#include "config.h"
-#endif
 
 #include "pcre2_internal.h"
+
 
 
 /*************************************************

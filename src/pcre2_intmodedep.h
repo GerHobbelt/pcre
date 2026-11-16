@@ -50,7 +50,7 @@ to have access to the hidden structures at all supported widths.
 
 Some of the mode-dependent macros are required at different widths for
 different parts of the pcre2test code (in particular, the included
-pcre_printint.c file). We undefine them here so that they can be re-defined for
+pcre2_printint.c file). We undefine them here so that they can be re-defined for
 multiple inclusions. Not all of these are used in pcre2test, but it's easier
 just to undefine them all. */
 
@@ -100,11 +100,23 @@ unit string is now handled by the macros that are defined here.
 The macros are controlled by the value of LINK_SIZE. This defaults to 2, but
 values of 3 or 4 are also supported. */
 
+#ifndef CONFIGURED_LINK_SIZE
+#if LINK_SIZE == 2
+#define CONFIGURED_LINK_SIZE 2
+#elif LINK_SIZE == 3
+#define CONFIGURED_LINK_SIZE 3
+#elif LINK_SIZE == 4
+#define CONFIGURED_LINK_SIZE 4
+#else
+#error LINK_SIZE must be 2, 3, or 4
+#endif
+#endif /* CONFIGURED_LINK_SIZE */
+
 /* ------------------- 8-bit support  ------------------ */
 
 #if PCRE2_CODE_UNIT_WIDTH == 8
 
-#if LINK_SIZE == 2
+#if CONFIGURED_LINK_SIZE == 2
 #define PUT(a,n,d)   \
   (a[n] = (PCRE2_UCHAR)((d) >> 8)), \
   (a[(n)+1] = (PCRE2_UCHAR)((d) & 255))
@@ -112,7 +124,7 @@ values of 3 or 4 are also supported. */
   (unsigned int)(((a)[n] << 8) | (a)[(n)+1])
 #define MAX_PATTERN_SIZE (1 << 16)
 
-#elif LINK_SIZE == 3
+#elif CONFIGURED_LINK_SIZE == 3
 #define PUT(a,n,d)       \
   (a[n] = (PCRE2_UCHAR)((d) >> 16)),    \
   (a[(n)+1] = (PCRE2_UCHAR)((d) >> 8)), \
@@ -121,7 +133,7 @@ values of 3 or 4 are also supported. */
   (unsigned int)(((a)[n] << 16) | ((a)[(n)+1] << 8) | (a)[(n)+2])
 #define MAX_PATTERN_SIZE (1 << 24)
 
-#elif LINK_SIZE == 4
+#elif CONFIGURED_LINK_SIZE == 4
 #define PUT(a,n,d)        \
   (a[n] = (PCRE2_UCHAR)((d) >> 24)),     \
   (a[(n)+1] = (PCRE2_UCHAR)((d) >> 16)), \
@@ -131,8 +143,6 @@ values of 3 or 4 are also supported. */
   (unsigned int)(((a)[n] << 24) | ((a)[(n)+1] << 16) | ((a)[(n)+2] << 8) | (a)[(n)+3])
 #define MAX_PATTERN_SIZE (1 << 30)   /* Keep it positive */
 
-#else
-#error LINK_SIZE must be 2, 3, or 4
 #endif
 
 
@@ -140,7 +150,7 @@ values of 3 or 4 are also supported. */
 
 #elif PCRE2_CODE_UNIT_WIDTH == 16
 
-#if LINK_SIZE == 2
+#if CONFIGURED_LINK_SIZE == 2
 #undef LINK_SIZE
 #define LINK_SIZE 1
 #define PUT(a,n,d)   \
@@ -149,7 +159,7 @@ values of 3 or 4 are also supported. */
   (a[n])
 #define MAX_PATTERN_SIZE (1 << 16)
 
-#elif LINK_SIZE == 3 || LINK_SIZE == 4
+#elif CONFIGURED_LINK_SIZE == 3 || CONFIGURED_LINK_SIZE == 4
 #undef LINK_SIZE
 #define LINK_SIZE 2
 #define PUT(a,n,d)   \
@@ -159,8 +169,6 @@ values of 3 or 4 are also supported. */
   (unsigned int)(((a)[n] << 16) | (a)[(n)+1])
 #define MAX_PATTERN_SIZE (1 << 30)  /* Keep it positive */
 
-#else
-#error LINK_SIZE must be 2, 3, or 4
 #endif
 
 
@@ -593,12 +601,13 @@ typedef struct pcre2_real_match_context {
   pcre2_jit_callback jit_callback;
   void *jit_callback_data;
 #endif
-  int      (*callout)(pcre2_callout_block *, void *);
-  void      *callout_data;
-  int      (*substitute_callout)(pcre2_substitute_callout_block *, void *);
-  void      *substitute_callout_data;
-  uint32_t (*substitute_case_callout)(uint32_t, int, void *);
-  void      *substitute_case_callout_data;
+  int        (*callout)(pcre2_callout_block *, void *);
+  void        *callout_data;
+  int        (*substitute_callout)(pcre2_substitute_callout_block *, void *);
+  void        *substitute_callout_data;
+  PCRE2_SIZE (*substitute_case_callout)(PCRE2_SPTR, PCRE2_SIZE, PCRE2_UCHAR *,
+                                        PCRE2_SIZE, int, void *);
+  void        *substitute_case_callout_data;
   PCRE2_SIZE offset_limit;
   uint32_t heap_limit;
   uint32_t match_limit;
@@ -829,7 +838,7 @@ typedef struct heapframe {
   to RRMATCH(), but which do not need to be copied to new frames. */
 
   PCRE2_SPTR ecode;          /* The current position in the pattern */
-  PCRE2_SPTR temp_sptr[2];   /* Used for short-term PCRE_SPTR values */
+  PCRE2_SPTR temp_sptr[2];   /* Used for short-term PCRE2_SPTR values */
   PCRE2_SIZE length;         /* Used for character, string, or code lengths */
   PCRE2_SIZE back_frame;     /* Amount to subtract on RRETURN */
   PCRE2_SIZE temp_size;      /* Used for short-term PCRE2_SIZE values */
@@ -877,11 +886,10 @@ typedef struct heapframe {
   PCRE2_SIZE ovector[131072];   /* Must be last in the structure */
 } heapframe;
 
-/* This typedef is a check that the size of the heapframe structure is a
-multiple of PCRE2_SIZE. See various comments above. */
+/* Assert that the size of the heapframe structure is a multiple of PCRE2_SIZE.
+See various comments above. */
 
-typedef char check_heapframe_size[
-  ((sizeof(heapframe) % sizeof(PCRE2_SIZE)) == 0)? (+1):(-1)];
+STATIC_ASSERT((sizeof(heapframe) % sizeof(PCRE2_SIZE)) == 0, heapframe_size);
 
 /* Structure for computing the alignment of heapframe. */
 

@@ -38,11 +38,21 @@ POSSIBILITY OF SUCH DAMAGE.
 -----------------------------------------------------------------------------
 */
 
-#ifdef HAVE_CONFIG_H
-#include "config.h"
-#endif
 
 #include "pcre2_compile.h"
+
+
+
+typedef struct {
+  /* Option bits for eclass. */
+  uint32_t options;
+  uint32_t xoptions;
+  /* Rarely used members. */
+  int *errorcodeptr;
+  compile_block *cb;
+  /* Bitmap is needed. */
+  BOOL needs_bitmap;
+} eclass_context;
 
 /* Checks the allowed tokens at the end of a class structure in debug mode.
 When a new token is not processed by all loops, and the token is equals to
@@ -245,6 +255,7 @@ while (c <= end)
     buffer[0] = new_start;
     buffer[1] = new_end;
     buffer += 2;
+    (void)buffer;
     }
   return result;
 }
@@ -330,6 +341,7 @@ while (*p != NOTACHAR)
     buffer[0] = start;
     buffer[1] = get_highest_char(options);
     buffer += 2;
+    (void)buffer;
     }
 
   return result;
@@ -395,7 +407,7 @@ while (TRUE)
         case ESC_p:
         case ESC_P:
         ptr++;
-        if (meta_arg == ESC_p && *ptr == PT_ANY)
+        if (meta_arg == ESC_p && (*ptr >> 16) == PT_ANY)
           {
           if (buffer != NULL)
             {
@@ -485,7 +497,7 @@ static const uint32_t char_list_starts[] = {
 };
 
 static class_ranges *
-optimize_class(uint32_t *start_ptr, uint32_t options,
+compile_optimize_class(uint32_t *start_ptr, uint32_t options,
   uint32_t xoptions, compile_block *cb)
 {
 class_ranges* cranges;
@@ -737,7 +749,7 @@ BOOL set_bit;
 
 if (ptype == PT_ANY)
   {
-  if (!negated) memset(classbits, 0xff, 32 * sizeof(uint8_t));
+  if (!negated) memset(classbits, 0xff, 32);
   return;
   }
 
@@ -745,6 +757,7 @@ for (c = 0; c < 256; c++)
   {
   prop = GET_UCD(c);
   set_bit = FALSE;
+  (void)set_bit;
 
   switch (ptype)
     {
@@ -867,7 +880,7 @@ for (c = 0; c < 256; c++)
 
 
 /*************************************************
-*   External entry point for add range to class  *
+*   Internal entry point for add range to class  *
 *************************************************/
 
 /* This function sets the overall range for characters < 256.
@@ -875,6 +888,7 @@ It also handles non-utf case folding.
 
 Arguments:
   options       the options bits
+  xoptions      the extra options bits
   cb            compile data
   start         start of range character
   end           end of range character
@@ -883,7 +897,8 @@ Returns:        cb->classbits is updated
 */
 
 static void
-add_to_class(uint32_t options, compile_block *cb, uint32_t start, uint32_t end)
+add_to_class(uint32_t options, uint32_t xoptions, compile_block *cb,
+  uint32_t start, uint32_t end)
 {
 uint8_t *classbits = cb->classbits.classbits;
 uint32_t c, byte_start, byte_end;
@@ -897,14 +912,45 @@ restriction is in force). Sometimes we can just extend the original range. */
 if ((options & PCRE2_CASELESS) != 0)
   {
 #ifdef SUPPORT_UNICODE
-  if ((options & (PCRE2_UTF|PCRE2_UCP)) == 0)
+  /* UTF mode. This branch is taken if we don't support wide characters (e.g.
+  8-bit library, without UTF), but we do treat those characters as Unicode
+  (if UCP flag is set). In this case, we only need to expand the character class
+  set to include the case pairs which are in the 0-255 codepoint range. */
+  if ((options & (PCRE2_UTF|PCRE2_UCP)) != 0)
+    {
+      BOOL turkish_i = (xoptions & (PCRE2_EXTRA_TURKISH_CASING|PCRE2_EXTRA_CASELESS_RESTRICT)) ==
+        PCRE2_EXTRA_TURKISH_CASING;
+      if (start < 128)
+        {
+        uint32_t lo_end = (classbits_end < 127 ? classbits_end : 127);
+        for (c = start; c <= lo_end; c++)
+          {
+          if (turkish_i && UCD_ANY_I(c)) continue;
+          SETBIT(classbits, cb->fcc[c]);
+          }
+        }
+      if (classbits_end >= 128)
+        {
+        uint32_t hi_start = (start > 128 ? start : 128);
+        for (c = hi_start; c <= classbits_end; c++)
+          {
+          uint32_t co = UCD_OTHERCASE(c);
+          if (co <= 0xff) SETBIT(classbits, co);
+          }
+        }
+    }
+
+  else
 #endif  /* SUPPORT_UNICODE */
-    /* Not UTF mode */
+
+  /* Not UTF mode */
+    {
     for (c = start; c <= classbits_end; c++)
       SETBIT(classbits, cb->fcc[c]);
+    }
   }
 
-/* Use the bitmap for characters < 256. Otherwise use extra data.*/
+/* Use the bitmap for characters < 256. Otherwise use extra data. */
 
 byte_start = (start + 7) >> 3;
 byte_end = (classbits_end + 1) >> 3;
@@ -933,7 +979,7 @@ for (c = byte_end; c <= classbits_end; c++)
 
 #if PCRE2_CODE_UNIT_WIDTH == 8
 /*************************************************
-*   External entry point for add list to class   *
+*   Internal entry point for add list to class   *
 *************************************************/
 
 /* This function is used for adding a list of horizontal or vertical whitespace
@@ -944,6 +990,7 @@ case-independence.
 
 Arguments:
   options       the options bits
+  xoptions      the extra options bits
   cb            contains pointers to tables etc.
   p             points to row of 32-bit values, terminated by NOTACHAR
 
@@ -951,14 +998,15 @@ Returns:        cb->classbits is updated
 */
 
 static void
-add_list_to_class(uint32_t options, compile_block *cb, const uint32_t *p)
+add_list_to_class(uint32_t options, uint32_t xoptions, compile_block *cb,
+  const uint32_t *p)
 {
 while (p[0] < 256)
   {
   unsigned int n = 0;
 
   while(p[n+1] == p[0] + n + 1) n++;
-  add_to_class(options, cb, p[0], p[n]);
+  add_to_class(options, xoptions, cb, p[0], p[n]);
 
   p += n + 1;
   }
@@ -983,14 +1031,15 @@ Returns:        cb->classbits is updated
 */
 
 static void
-add_not_list_to_class(uint32_t options, compile_block *cb, const uint32_t *p)
+add_not_list_to_class(uint32_t options, uint32_t xoptions, compile_block *cb,
+  const uint32_t *p)
 {
 if (p[0] > 0)
-  add_to_class(options, cb, 0, p[0] - 1);
+  add_to_class(options, xoptions, cb, 0, p[0] - 1);
 while (p[0] < 256)
   {
   while (p[1] == p[0] + 1) p++;
-  add_to_class(options, cb, p[0] + 1, (p[1] > 255) ? 255 : p[1] - 1);
+  add_to_class(options, xoptions, cb, p[0] + 1, (p[1] > 255) ? 255 : p[1] - 1);
   p++;
   }
 }
@@ -998,19 +1047,25 @@ while (p[0] < 256)
 
 
 
+/*************************************************
+*  Main entry-point to compile a character class *
+*************************************************/
+
 /* This function consumes a "leaf", which is a set of characters that will
-become a single OP_CLASS (or OP_NCLASS, OP_XCLASS, or OP_ALLANY). */
+become a single OP_CLASS OP_NCLASS, OP_XCLASS, or OP_ALLANY. */
 
 uint32_t *
 PRIV(compile_class_not_nested)(uint32_t options, uint32_t xoptions,
-  uint32_t *start_ptr, PCRE2_UCHAR **pcode, BOOL negate_class,
+  uint32_t *start_ptr, PCRE2_UCHAR **pcode, BOOL negate_class, BOOL* has_bitmap,
   int *errorcodeptr, compile_block *cb, PCRE2_SIZE *lengthptr)
 {
 uint32_t *pptr = start_ptr;
 PCRE2_UCHAR *code = *pcode;
 BOOL should_flip_negation;
 const uint8_t *cbits = cb->cbits;
-uint8_t *classbits = cb->classbits.classbits;
+/* Some functions such as add_to_class() or eclass processing
+expects that the bitset is stored in cb->classbits.classbits. */
+uint8_t *const classbits = cb->classbits.classbits;
 
 #ifdef SUPPORT_UNICODE
 BOOL utf = (options & PCRE2_UTF) != 0;
@@ -1047,7 +1102,7 @@ if (utf)
   {
   if (lengthptr != NULL)
     {
-    cranges = optimize_class(pptr, options, xoptions, cb);
+    cranges = compile_optimize_class(pptr, options, xoptions, cb);
 
     if (cranges == NULL)
       {
@@ -1085,14 +1140,14 @@ if (utf)
   }
 
 class_uchardata = code + LINK_SIZE + 2;   /* For XCLASS items */
-#endif
+#endif /* SUPPORT_WIDE_CHARS */
 
 /* Initialize the 256-bit (32-byte) bit map to all zeros. We build the map
 in a temporary bit of memory, in case the class contains fewer than two
 8-bit characters because in that case the compiled code doesn't use the bit
 map. */
 
-memset(classbits, 0, 32 * sizeof(uint8_t));
+memset(classbits, 0, 32);
 
 /* Process items until end_ptr is reached. */
 
@@ -1102,8 +1157,8 @@ while (TRUE)
   BOOL local_negate;
   int posix_class;
   int taboffset, tabopt;
-  uint8_t pbits[32];
-  uint32_t escape, c, d;
+  class_bits_storage pbits;
+  uint32_t escape, c;
 
   /* Handle POSIX classes such as [:alpha:] etc. */
   switch (META_CODE(meta))
@@ -1114,7 +1169,7 @@ while (TRUE)
     local_negate = (meta == META_POSIX_NEG);
     posix_class = *(pptr++);
 
-    should_flip_negation = local_negate;  /* Note negative special */
+    if (local_negate) should_flip_negation = TRUE;  /* Note negative special */
 
     /* If matching is caseless, upper and lower are converted to alpha.
     This relies on the fact that the class table starts with alpha,
@@ -1129,37 +1184,35 @@ while (TRUE)
     XCL_PROP/XCL_NOTPROP directly, which is done here. */
 
 #ifdef SUPPORT_UNICODE
+    /* TODO This entire block of code here appears to be unreachable!? I simply
+    can't see how it can be hit, given that the frontend parser doesn't emit
+    META_POSIX for GRAPH/PRINT/PUNCT when UCP is set. */
     if ((options & PCRE2_UCP) != 0 &&
         (xoptions & PCRE2_EXTRA_ASCII_POSIX) == 0)
       {
+      uint32_t ptype;
+
       switch(posix_class)
         {
         case PC_GRAPH:
         case PC_PRINT:
         case PC_PUNCT:
+        ptype = (posix_class == PC_GRAPH)? PT_PXGRAPH :
+                (posix_class == PC_PRINT)? PT_PXPRINT : PT_PXPUNCT;
 
-        if (lengthptr != NULL)
+        PRIV(update_classbits)(ptype, 0, local_negate, classbits);
+
+        if ((xclass_props & XCLASS_HIGH_ANY) == 0)
           {
-          if ((xclass_props & XCLASS_HIGH_ANY) == 0)
-            {
+          if (lengthptr != NULL)
             *lengthptr += 3;
-            xclass_props |= XCLASS_REQUIRED | XCLASS_HAS_PROPS;
-            }
-          }
-        else
-          {
-          uint32_t ptype = ((posix_class == PC_GRAPH)? PT_PXGRAPH :
-            (posix_class == PC_PRINT)? PT_PXPRINT : PT_PXPUNCT);
-
-          PRIV(update_classbits)(ptype, 0, !local_negate, classbits);
-
-          if ((xclass_props & XCLASS_HIGH_ANY) == 0)
+          else
             {
             *class_uchardata++ = local_negate? XCL_NOTPROP : XCL_PROP;
             *class_uchardata++ = (PCRE2_UCHAR)ptype;
             *class_uchardata++ = 0;
-            xclass_props |= XCLASS_REQUIRED | XCLASS_HAS_PROPS;
             }
+          xclass_props |= XCLASS_REQUIRED | XCLASS_HAS_PROPS;
           }
         continue;
 
@@ -1195,8 +1248,7 @@ while (TRUE)
 
     /* Copy in the first table (always present) */
 
-    memcpy(pbits, cbits + PRIV(posix_class_maps)[posix_class],
-      32 * sizeof(uint8_t));
+    memcpy(pbits.classbits, cbits + PRIV(posix_class_maps)[posix_class], 32);
 
     /* If there is a second table, add or remove it as required. */
 
@@ -1206,27 +1258,35 @@ while (TRUE)
     if (taboffset >= 0)
       {
       if (tabopt >= 0)
-        for (int i = 0; i < 32; i++) pbits[i] |= cbits[(int)i + taboffset];
+        for (int i = 0; i < 32; i++)
+          pbits.classbits[i] |= cbits[i + taboffset];
       else
-        for (int i = 0; i < 32; i++) pbits[i] &= ~cbits[(int)i + taboffset];
+        for (int i = 0; i < 32; i++)
+          pbits.classbits[i] &= (uint8_t)(~cbits[i + taboffset]);
       }
 
     /* Now see if we need to remove any special characters. An option
     value of 1 removes vertical space and 2 removes underscore. */
 
     if (tabopt < 0) tabopt = -tabopt;
-    if (tabopt == 1) pbits[1] &= ~0x3c;
-      else if (tabopt == 2) pbits[11] &= 0x7f;
+    if (tabopt == 1) pbits.classbits[1] &= ~0x3c;
+      else if (tabopt == 2) pbits.classbits[11] &= 0x7f;
 
     /* Add the POSIX table or its complement into the main table that is
     being built and we are done. */
 
-    if (local_negate)
-      for (int i = 0; i < 32; i++) classbits[i] |= (uint8_t)(~pbits[i]);
-    else
-      for (int i = 0; i < 32; i++) classbits[i] |= pbits[i];
+      {
+      uint32_t *classwords = cb->classbits.classwords;
 
-#ifdef SUPPORT_UNICODE
+      if (local_negate)
+        for (int i = 0; i < 8; i++)
+          classwords[i] |= (uint32_t)(~pbits.classwords[i]);
+      else
+        for (int i = 0; i < 8; i++)
+          classwords[i] |= pbits.classwords[i];
+      }
+
+#ifdef SUPPORT_WIDE_CHARS
     /* Every class contains at least one < 256 character. */
     xclass_props |= XCLASS_HAS_8BIT_CHARS;
 #endif
@@ -1235,8 +1295,8 @@ while (TRUE)
     /* Other than POSIX classes, the only items we should encounter are
     \d-type escapes and literal characters (possibly as ranges). */
     case META_BIGVALUE:
-      meta = *(pptr++);
-      break;
+    meta = *(pptr++);
+    break;
 
     case META_ESCAPE:
     escape = META_DATA(meta);
@@ -1291,7 +1351,7 @@ while (TRUE)
 #ifdef SUPPORT_UNICODE
       if (cranges != NULL) break;
 #endif
-      add_list_to_class(options & ~PCRE2_CASELESS,
+      add_list_to_class(options & ~PCRE2_CASELESS, xoptions,
         cb, PRIV(hspace_list));
 #else
       PCRE2_ASSERT(cranges != NULL);
@@ -1303,7 +1363,7 @@ while (TRUE)
 #ifdef SUPPORT_UNICODE
       if (cranges != NULL) break;
 #endif
-      add_not_list_to_class(options & ~PCRE2_CASELESS,
+      add_not_list_to_class(options & ~PCRE2_CASELESS, xoptions,
         cb, PRIV(hspace_list));
 #else
       PCRE2_ASSERT(cranges != NULL);
@@ -1315,7 +1375,7 @@ while (TRUE)
 #ifdef SUPPORT_UNICODE
       if (cranges != NULL) break;
 #endif
-      add_list_to_class(options & ~PCRE2_CASELESS,
+      add_list_to_class(options & ~PCRE2_CASELESS, xoptions,
         cb, PRIV(vspace_list));
 #else
       PCRE2_ASSERT(cranges != NULL);
@@ -1327,7 +1387,7 @@ while (TRUE)
 #ifdef SUPPORT_UNICODE
       if (cranges != NULL) break;
 #endif
-      add_not_list_to_class(options & ~PCRE2_CASELESS,
+      add_not_list_to_class(options & ~PCRE2_CASELESS, xoptions,
         cb, PRIV(vspace_list));
 #else
       PCRE2_ASSERT(cranges != NULL);
@@ -1348,42 +1408,24 @@ while (TRUE)
         if (ptype == PT_ANY)
           {
 #if PCRE2_CODE_UNIT_WIDTH == 8
-          if (!utf && escape == ESC_p) memset(classbits, 0xff, 32 * sizeof(uint8_t));
+          if (!utf && escape == ESC_p) memset(classbits, 0xff, 32);
 #endif
           continue;
           }
 
-        /* In caseless matching, particular characteristics Lu, Ll, and Lt
-        get converted to the general characteristic L&. That is, upper,
-        lower, and title case letters are all conflated. */
+        PRIV(update_classbits)(ptype, pdata, (escape == ESC_P), classbits);
 
-        if ((options & PCRE2_CASELESS) != 0 && ptype == PT_PC &&
-            (pdata == ucp_Lu || pdata == ucp_Ll || pdata == ucp_Lt))
+        if ((xclass_props & XCLASS_HIGH_ANY) == 0)
           {
-          ptype = PT_LAMP;
-          pdata = 0;
-          }
-
-        if (lengthptr != NULL)
-          {
-          if ((xclass_props & XCLASS_HIGH_ANY) == 0)
-            {
+          if (lengthptr != NULL)
             *lengthptr += 3;
-            xclass_props |= XCLASS_REQUIRED | XCLASS_HAS_PROPS;
-            }
-          }
-        else
-          {
-          PRIV(update_classbits)(ptype, pdata,
-            (escape == ESC_P), classbits);
-
-          if ((xclass_props & XCLASS_HIGH_ANY) == 0)
+          else
             {
             *class_uchardata++ = (escape == ESC_p)? XCL_PROP : XCL_NOTPROP;
             *class_uchardata++ = ptype;
             *class_uchardata++ = pdata;
-            xclass_props |= XCLASS_REQUIRED | XCLASS_HAS_PROPS;
             }
+          xclass_props |= XCLASS_REQUIRED | XCLASS_HAS_PROPS;
           }
         }
       continue;
@@ -1400,6 +1442,7 @@ while (TRUE)
     CLASS_END_CASES(meta)
     /* Literals. */
     if (meta < META_END) break;
+    /* Non-literals: end of class contents. */
     goto END_PROCESSING;
     }
 
@@ -1408,7 +1451,7 @@ while (TRUE)
   characters are equal, and for hyphens that cannot indicate a range. At
   this point, therefore, no checking is needed. */
 
-  c = d = meta;
+  c = meta;
 
   /* Remember if \r or \n were explicitly used */
 
@@ -1418,6 +1461,8 @@ while (TRUE)
 
   if (*pptr == META_RANGE_LITERAL || *pptr == META_RANGE_ESCAPED)
     {
+    uint32_t d;
+
 #ifdef EBCDIC
     BOOL range_is_literal = (*pptr == META_RANGE_LITERAL);
 #endif
@@ -1452,26 +1497,26 @@ while (TRUE)
 
       if (C <= CHAR_i)
         {
-        add_to_class(options, cb, C + uc,
+        add_to_class(options, xoptions, cb, C + uc,
           ((D < CHAR_i)? D : CHAR_i) + uc);
         C = CHAR_j;
         }
 
       if (C <= D && C <= CHAR_r)
         {
-        add_to_class(options, cb, C + uc,
+        add_to_class(options, xoptions, cb, C + uc,
           ((D < CHAR_r)? D : CHAR_r) + uc);
         C = CHAR_s;
         }
 
       if (C <= D)
-        add_to_class(options, cb, C + uc, D + uc);
+        add_to_class(options, xoptions, cb, C + uc, D + uc);
       }
     else
 #endif
     /* Not an EBCDIC special range */
 
-    add_to_class(options, cb, c, d);
+    add_to_class(options, xoptions, cb, c, d);
 #else
     PCRE2_ASSERT(cranges != NULL);
 #endif
@@ -1486,7 +1531,7 @@ while (TRUE)
 #endif
   /* Handle a single character. */
 
-  add_to_class(options, cb, meta, meta);
+  add_to_class(options, xoptions, cb, meta, meta);
 #else
   PCRE2_ASSERT(cranges != NULL);
 #endif
@@ -1506,8 +1551,12 @@ if (cranges != NULL)
   while (range < end && range[0] < 256)
     {
     PCRE2_ASSERT((xclass_props & XCLASS_HAS_8BIT_CHARS) != 0);
-    /* Add range to bitset. */
-    add_to_class(options, cb, range[0], range[1]);
+    /* Add range to bitset. If we are in UTF or UCP mode, then clear the
+    caseless bit, because the cranges handle caselessness (only) in this
+    condition; see the condition for PARSE_CLASS_CASELESS_UTF in
+    compile_optimize_class(). */
+    add_to_class(((options & (PCRE2_UTF|PCRE2_UCP)) != 0)?
+        (options & ~PCRE2_CASELESS) : options, xoptions, cb, range[0], range[1]);
 
     if (range[1] > 255) break;
     range += 2;
@@ -1594,7 +1643,7 @@ if (cranges != NULL)
       cb->cx->memctl.free(cranges, cb->cx->memctl.memory_data);
     }
   }
-#endif
+#endif /* SUPPORT_WIDE_CHARS */
 
 /* If there are characters with values > 255, or Unicode property settings
 (\p or \P), we have to compile an extended class, with its own opcode,
@@ -1634,18 +1683,28 @@ if ((xclass_props & XCLASS_REQUIRED) != 0)
   /* If the map is required, move up the extra data to make room for it;
   otherwise just move the code pointer to the end of the extra data. */
 
-  if ((xclass_props & XCLASS_HAS_8BIT_CHARS) != 0)
+  if ((xclass_props & XCLASS_HAS_8BIT_CHARS) != 0 || has_bitmap != NULL)
     {
-    *code++ |= XCL_MAP;
-    (void)memmove(code + (32 / sizeof(PCRE2_UCHAR)), code,
-      CU2BYTES(class_uchardata - code));
     if (negate_class)
       {
-      /* Using 255 ^ instead of ~ avoids clang sanitize warning. */
-      for (int i = 0; i < 32; i++) classbits[i] = 255 ^ classbits[i];
+      uint32_t *classwords = cb->classbits.classwords;
+      for (int i = 0; i < 8; i++) classwords[i] = ~classwords[i];
       }
-    memcpy(code, classbits, 32);
-    code = class_uchardata + (32 / sizeof(PCRE2_UCHAR));
+
+    if (has_bitmap == NULL)
+      {
+      *code++ |= XCL_MAP;
+      (void)memmove(code + (32 / sizeof(PCRE2_UCHAR)), code,
+        CU2BYTES(class_uchardata - code));
+      memcpy(code, classbits, 32);
+      code = class_uchardata + (32 / sizeof(PCRE2_UCHAR));
+      }
+    else
+      {
+      code = class_uchardata;
+      if ((xclass_props & XCLASS_HAS_8BIT_CHARS) != 0)
+        *has_bitmap = TRUE;
+      }
     }
   else code = class_uchardata;
 
@@ -1770,8 +1829,7 @@ if ((SELECT_VALUE8(!utf, 0) || negate_class != should_flip_negation) &&
   }
 
 *code++ = (negate_class == should_flip_negation) ? OP_CLASS : OP_NCLASS;
-if (lengthptr == NULL)    /* Save time in the pre-compile phase */
-  memcpy(code, classbits, 32);
+memcpy(code, classbits, 32);
 code += 32 / sizeof(PCRE2_UCHAR);
 
 DONE:
@@ -1781,85 +1839,411 @@ return pptr - 1;
 
 
 
+/* ===================================================================*/
+/* Here follows a block of ECLASS-compiling functions. You may well want to
+read them from top to bottom; they are ordered from leafmost (at the top) to
+outermost parser (at the bottom of the file). */
+
+/* This function folds one operand using the negation operator.
+The new, combined chunk of stack code is written out to *pop_info. */
+
+static void
+fold_negation(eclass_op_info *pop_info, PCRE2_SIZE *lengthptr,
+  BOOL preserve_classbits)
+{
+/* If the chunk of stack code is already composed of multiple ops, we won't
+descend in and try and propagate the negation down the tree. (That would lead
+to O(n^2) compile-time, which could be exploitable with a malicious regex -
+although maybe that's not really too much of a worry in a library that offers
+an exponential-time matching function!) */
+
+if (pop_info->op_single_type == 0)
+  {
+  if (lengthptr != NULL)
+    *lengthptr += 1;
+  else
+    pop_info->code_start[pop_info->length] = ECL_NOT;
+  pop_info->length += 1;
+  }
+
+/* Otherwise, it's a nice single-op item, so we can easily fold in the negation
+without needing to produce an ECL_NOT. */
+
+else if (pop_info->op_single_type == ECL_ANY ||
+         pop_info->op_single_type == ECL_NONE)
+  {
+  pop_info->op_single_type = (pop_info->op_single_type == ECL_NONE)?
+      ECL_ANY : ECL_NONE;
+  if (lengthptr == NULL)
+    *(pop_info->code_start) = pop_info->op_single_type;
+  }
+else
+  {
+  PCRE2_ASSERT(pop_info->op_single_type == ECL_XCLASS &&
+               pop_info->length >= 1 + LINK_SIZE + 1);
+  if (lengthptr == NULL)
+    pop_info->code_start[1 + LINK_SIZE] ^= XCL_NOT;
+  }
+
+if (!preserve_classbits)
+  {
+  for (int i = 0; i < 8; i++)
+    pop_info->bits.classwords[i] = ~pop_info->bits.classwords[i];
+  }
+}
+
+
+
+/* This function folds together two operands using a binary operator.
+The new, combined chunk of stack code is written out to *lhs_op_info. */
+
+static void
+fold_binary(int op, eclass_op_info *lhs_op_info, eclass_op_info *rhs_op_info,
+  PCRE2_SIZE *lengthptr)
+{
+switch (op)
+  {
+  /* ECL_AND truth table:
+
+     LHS  RHS  RESULT
+     ----------------
+     ANY  *    RHS
+     *    ANY  LHS
+     NONE *    NONE
+     *    NONE NONE
+     X    Y    X & Y
+  */
+
+  case ECL_AND:
+  if (rhs_op_info->op_single_type == ECL_ANY)
+    {
+    /* no-op: drop the RHS */
+    }
+  else if (lhs_op_info->op_single_type == ECL_ANY)
+    {
+    /* no-op: drop the LHS, and memmove the RHS into its place */
+    if (lengthptr == NULL)
+      memmove(lhs_op_info->code_start, rhs_op_info->code_start,
+              CU2BYTES(rhs_op_info->length));
+    lhs_op_info->length = rhs_op_info->length;
+    lhs_op_info->op_single_type = rhs_op_info->op_single_type;
+    }
+  else if (rhs_op_info->op_single_type == ECL_NONE)
+    {
+    /* the result is ECL_NONE: write into the LHS */
+    if (lengthptr == NULL)
+      lhs_op_info->code_start[0] = ECL_NONE;
+    lhs_op_info->length = 1;
+    lhs_op_info->op_single_type = ECL_NONE;
+    }
+  else if (lhs_op_info->op_single_type == ECL_NONE)
+    {
+    /* the result is ECL_NONE: drop the RHS */
+    }
+  else
+    {
+    /* Both of LHS & RHS are either ECL_XCLASS, or compound operations. */
+    if (lengthptr != NULL)
+      *lengthptr += 1;
+    else
+      {
+      PCRE2_ASSERT(rhs_op_info->code_start ==
+          lhs_op_info->code_start + lhs_op_info->length);
+      rhs_op_info->code_start[rhs_op_info->length] = ECL_AND;
+      }
+    lhs_op_info->length += rhs_op_info->length + 1;
+    lhs_op_info->op_single_type = 0;
+    }
+
+  for (int i = 0; i < 8; i++)
+    lhs_op_info->bits.classwords[i] &= rhs_op_info->bits.classwords[i];
+  break;
+
+  /* ECL_OR truth table:
+
+     LHS  RHS  RESULT
+     ----------------
+     ANY  *    ANY
+     *    ANY  ANY
+     NONE *    RHS
+     *    NONE LHS
+     X    Y    X | Y
+  */
+
+  case ECL_OR:
+  if (rhs_op_info->op_single_type == ECL_NONE)
+    {
+    /* no-op: drop the RHS */
+    }
+  else if (lhs_op_info->op_single_type == ECL_NONE)
+    {
+    /* no-op: drop the LHS, and memmove the RHS into its place */
+    if (lengthptr == NULL)
+      memmove(lhs_op_info->code_start, rhs_op_info->code_start,
+              CU2BYTES(rhs_op_info->length));
+    lhs_op_info->length = rhs_op_info->length;
+    lhs_op_info->op_single_type = rhs_op_info->op_single_type;
+    }
+  else if (rhs_op_info->op_single_type == ECL_ANY)
+    {
+    /* the result is ECL_ANY: write into the LHS */
+    if (lengthptr == NULL)
+      lhs_op_info->code_start[0] = ECL_ANY;
+    lhs_op_info->length = 1;
+    lhs_op_info->op_single_type = ECL_ANY;
+    }
+  else if (lhs_op_info->op_single_type == ECL_ANY)
+    {
+    /* the result is ECL_ANY: drop the RHS */
+    }
+  else
+    {
+    /* Both of LHS & RHS are either ECL_XCLASS, or compound operations. */
+    if (lengthptr != NULL)
+      *lengthptr += 1;
+    else
+      {
+      PCRE2_ASSERT(rhs_op_info->code_start ==
+          lhs_op_info->code_start + lhs_op_info->length);
+      rhs_op_info->code_start[rhs_op_info->length] = ECL_OR;
+      }
+    lhs_op_info->length += rhs_op_info->length + 1;
+    lhs_op_info->op_single_type = 0;
+    }
+
+  for (int i = 0; i < 8; i++)
+    lhs_op_info->bits.classwords[i] |= rhs_op_info->bits.classwords[i];
+  break;
+
+  /* ECL_XOR truth table:
+
+     LHS  RHS  RESULT
+     ----------------
+     ANY  *    !RHS
+     *    ANY  !LHS
+     NONE *    RHS
+     *    NONE LHS
+     X    Y    X ^ Y
+  */
+
+  case ECL_XOR:
+  if (rhs_op_info->op_single_type == ECL_NONE)
+    {
+    /* no-op: drop the RHS */
+    }
+  else if (lhs_op_info->op_single_type == ECL_NONE)
+    {
+    /* no-op: drop the LHS, and memmove the RHS into its place */
+    if (lengthptr == NULL)
+      memmove(lhs_op_info->code_start, rhs_op_info->code_start,
+              CU2BYTES(rhs_op_info->length));
+    lhs_op_info->length = rhs_op_info->length;
+    lhs_op_info->op_single_type = rhs_op_info->op_single_type;
+    }
+  else if (rhs_op_info->op_single_type == ECL_ANY)
+    {
+    /* the result is !LHS: fold in the negation, and drop the RHS */
+    /* Preserve the classbits, because we promise to deal with them later. */
+    fold_negation(lhs_op_info, lengthptr, TRUE);
+    }
+  else if (lhs_op_info->op_single_type == ECL_ANY)
+    {
+    /* the result is !RHS: drop the LHS, memmove the RHS into its place, and
+    fold in the negation */
+    if (lengthptr == NULL)
+      memmove(lhs_op_info->code_start, rhs_op_info->code_start,
+              CU2BYTES(rhs_op_info->length));
+    lhs_op_info->length = rhs_op_info->length;
+    lhs_op_info->op_single_type = rhs_op_info->op_single_type;
+
+    /* Preserve the classbits, because we promise to deal with them later. */
+    fold_negation(lhs_op_info, lengthptr, TRUE);
+    }
+  else
+    {
+    /* Both of LHS & RHS are either ECL_XCLASS, or compound operations. */
+    if (lengthptr != NULL)
+      *lengthptr += 1;
+    else
+      {
+      PCRE2_ASSERT(rhs_op_info->code_start ==
+          lhs_op_info->code_start + lhs_op_info->length);
+      rhs_op_info->code_start[rhs_op_info->length] = ECL_XOR;
+      }
+    lhs_op_info->length += rhs_op_info->length + 1;
+    lhs_op_info->op_single_type = 0;
+    }
+
+  for (int i = 0; i < 8; i++)
+    lhs_op_info->bits.classwords[i] ^= rhs_op_info->bits.classwords[i];
+  break;
+
+  default:
+  PCRE2_DEBUG_UNREACHABLE();
+  break;
+  }
+}
+
+
+
+static BOOL
+compile_eclass_nested(eclass_context *context, BOOL negated,
+  uint32_t **pptr, PCRE2_UCHAR **pcode,
+  eclass_op_info *pop_info, PCRE2_SIZE *lengthptr);
+
 /* This function consumes a group of implicitly-unioned class elements.
 These can be characters, ranges, properties, or nested classes, as long
 as they are all joined by being placed adjacently. */
 
 static BOOL
-compile_class_operand(uint32_t options, uint32_t xoptions, uint32_t **pptr,
-  PCRE2_UCHAR **pcode, int *errorcodeptr, compile_block *cb,
+compile_class_operand(eclass_context *context, BOOL negated,
+  uint32_t **pptr, PCRE2_UCHAR **pcode, eclass_op_info *pop_info,
   PCRE2_SIZE *lengthptr)
 {
 uint32_t *ptr = *pptr;
+uint32_t *prev_ptr;
 PCRE2_UCHAR *code = *pcode;
 PCRE2_UCHAR *code_start = code;
-BOOL first = TRUE;
+PCRE2_SIZE prev_length = (lengthptr != NULL)? *lengthptr : 0;
+PCRE2_SIZE extra_length;
+uint32_t meta = META_CODE(*ptr);
 
-while (TRUE)
+switch (meta)
   {
-  switch (META_CODE(*ptr))
+  case META_CLASS_EMPTY_NOT:
+  case META_CLASS_EMPTY:
+  ++ptr;
+  pop_info->length = 1;
+  if ((meta == META_CLASS_EMPTY) == negated)
     {
-    case META_CLASS_END:
-    case META_ECLASS_AND:
-    case META_ECLASS_OR:
-    case META_ECLASS_SUB:
-    case META_ECLASS_XOR:
-    case META_ECLASS_NOT:
-    goto DONE;
+    *code++ = pop_info->op_single_type = ECL_ANY;
+    memset(pop_info->bits.classbits, 0xff, 32);
+    }
+  else
+    {
+    *code++ = pop_info->op_single_type = ECL_NONE;
+    memset(pop_info->bits.classbits, 0, 32);
+    }
+  break;
 
-    case META_CLASS_EMPTY_NOT:
-    *code++ = OP_ALLANY;
-    ++ptr;
-    break;
-
-    case META_CLASS_EMPTY:
-    *code++ = OP_CLASS;
-    memset(code, 0, 32 * sizeof(uint8_t));
-    code += 32 / sizeof(PCRE2_UCHAR);
-    ++ptr;
-    break;
-
-    case META_CLASS:
-    case META_CLASS_NOT:
-    if ((*ptr & CLASS_IS_ECLASS) == 0)
-      {
-      ptr = PRIV(compile_class_not_nested)(options, xoptions, ptr + 1,
-                                           &code, *ptr == META_CLASS_NOT,
-                                           errorcodeptr, cb, lengthptr);
-      if (ptr == NULL) return FALSE;
-      }
-    else if (!PRIV(compile_class_nested)(options, xoptions, &ptr, &code,
-                                         errorcodeptr, cb, lengthptr))
+  case META_CLASS:
+  case META_CLASS_NOT:
+  if ((*ptr & CLASS_IS_ECLASS) != 0)
+    {
+    if (!compile_eclass_nested(context, negated, &ptr, &code,
+                               pop_info, lengthptr))
       return FALSE;
 
     PCRE2_ASSERT(*ptr == META_CLASS_END);
     ptr++;
-    break;
-
-    default:
-    /* Scan forward characters, ranges, and properties.
-    For example: inside [a-z_ -- m] we don't have brackets around "a-z_" but
-    we still need to collect that fragment up into a "leaf" OP_CLASS. */
-    ptr = PRIV(compile_class_not_nested)(options, xoptions, ptr, &code,
-                                         FALSE, errorcodeptr, cb, lengthptr);
-    if (ptr == NULL) return FALSE;
-    break;
+    goto DONE;
     }
 
-  /* Join second and subsequent leaves with an OR. */
-  if (!first) *code++ = OP_ECLASS_OR;
+  ptr++;
+  /* Fall through */
 
-  if (lengthptr != NULL)
+  default:
+  /* Scan forward characters, ranges, and properties.
+  For example: inside [a-z_ -- m] we don't have brackets around "a-z_" but
+  we still need to collect that fragment up into a "leaf" OP_CLASS. */
+
+  prev_ptr = ptr;
+  ptr = PRIV(compile_class_not_nested)(
+    context->options, context->xoptions, ptr, &code,
+    (meta != META_CLASS_NOT) == negated, &context->needs_bitmap,
+    context->errorcodeptr, context->cb, lengthptr);
+  if (ptr == NULL) return FALSE;
+
+  /* We must have a 100% guarantee that ptr increases when
+  compile_class_operand() returns, even on Release builds, so that we can
+  statically prove our loops terminate. */
+  if (ptr <= prev_ptr)
     {
-    *lengthptr += code - code_start;
-    code = code_start;
+    PCRE2_DEBUG_UNREACHABLE();
+    return FALSE;
     }
 
-  first = FALSE;
+  /* If we fell through above, consume the closing ']'. */
+  if (meta == META_CLASS || meta == META_CLASS_NOT)
+    {
+    PCRE2_ASSERT(*ptr == META_CLASS_END);
+    ptr++;
+    }
+
+  /* Regardless of whether (lengthptr == NULL), some data will still be written
+  out to *pcode, which we need: we have to peek at it, to transform the opcode
+  into the ECLASS version (since we need to hoist up the bitmaps). */
+  PCRE2_ASSERT(code > code_start);
+  extra_length = (lengthptr != NULL)? *lengthptr - prev_length : 0;
+
+  /* Easiest case: convert OP_ALLANY to ECL_ANY */
+
+  if (*code_start == OP_ALLANY)
+    {
+    PCRE2_ASSERT(code - code_start == 1 && extra_length == 0);
+    pop_info->length = 1;
+    *code_start = pop_info->op_single_type = ECL_ANY;
+    memset(pop_info->bits.classbits, 0xff, 32);
+    }
+
+  /* For OP_CLASS and OP_NCLASS, we hoist out the bitmap and convert to
+  ECL_NONE / ECL_ANY respectively. */
+
+  else if (*code_start == OP_CLASS || *code_start == OP_NCLASS)
+    {
+    PCRE2_ASSERT(code - code_start == 1 + 32 / sizeof(PCRE2_UCHAR) &&
+                 extra_length == 0);
+    pop_info->length = 1;
+    *code_start = pop_info->op_single_type =
+        (*code_start == OP_CLASS)? ECL_NONE : ECL_ANY;
+    memcpy(pop_info->bits.classbits, code_start + 1, 32);
+    /* Rewind the code pointer, but make sure we adjust *lengthptr, because we
+    do need to reserve that space (even though we only use it temporarily). */
+    if (lengthptr != NULL)
+      *lengthptr += code - (code_start + 1);
+    code = code_start + 1;
+
+    if (!context->needs_bitmap && *code_start == ECL_NONE)
+      {
+      uint32_t *classwords = pop_info->bits.classwords;
+
+      for (int i = 0; i < 8; i++)
+        if (classwords[i] != 0)
+          {
+          context->needs_bitmap = TRUE;
+          break;
+          }
+      }
+    else
+      context->needs_bitmap = TRUE;
+    }
+
+  /* Finally, for OP_XCLASS we hoist out the bitmap (if any), and convert to
+  ECL_XCLASS. */
+
+  else
+    {
+    PCRE2_ASSERT(*code_start == OP_XCLASS);
+    *code_start = pop_info->op_single_type = ECL_XCLASS;
+
+    PCRE2_ASSERT(code - code_start >= 1 + LINK_SIZE + 1);
+
+    memcpy(pop_info->bits.classbits, context->cb->classbits.classbits, 32);
+    pop_info->length = (code - code_start) + extra_length;
+    }
+
+  break;
+  }  /* End of switch(meta) */
+
+pop_info->code_start = (lengthptr == NULL)? code_start : NULL;
+
+if (lengthptr != NULL)
+  {
+  *lengthptr += code - code_start;
+  code = code_start;
   }
 
 DONE:
-PCRE2_ASSERT(!first);  /* Confirm that we found something. */
 PCRE2_ASSERT(lengthptr == NULL || (code == code_start));
 
 *pptr = ptr;
@@ -1869,38 +2253,57 @@ return TRUE;
 
 
 
-/* This function consumes unary prefix operators. */
+/* This function consumes a group of implicitly-unioned class elements.
+These can be characters, ranges, properties, or nested classes, as long
+as they are all joined by being placed adjacently. */
 
 static BOOL
-compile_class_unary(uint32_t options, uint32_t xoptions, uint32_t **pptr,
-  PCRE2_UCHAR **pcode, int *errorcodeptr, compile_block *cb,
+compile_class_juxtaposition(eclass_context *context, BOOL negated,
+  uint32_t **pptr, PCRE2_UCHAR **pcode, eclass_op_info *pop_info,
   PCRE2_SIZE *lengthptr)
 {
 uint32_t *ptr = *pptr;
 PCRE2_UCHAR *code = *pcode;
-BOOL negated = FALSE;
 #ifdef PCRE2_DEBUG
 PCRE2_UCHAR *start_code = *pcode;
 #endif
 
-while (*ptr == META_ECLASS_NOT)
-  {
-  ++ptr;
-  negated = !negated;
-  }
+/* See compile_class_binary_loose() for comments on compile-time folding of
+the "negated" flag. */
 
-/* Because it's a non-empty class, there must be an operand. */
-if (!compile_class_operand(options, xoptions, &ptr, &code, errorcodeptr, cb,
-                           lengthptr))
+/* Because it's a non-empty class, there must be an operand at the start. */
+if (!compile_class_operand(context, negated, &ptr, &code, pop_info, lengthptr))
   return FALSE;
 
-/* Convert prefix to postfix (RPN). */
-if (negated)
+while (*ptr != META_CLASS_END &&
+       !(*ptr >= META_ECLASS_AND && *ptr <= META_ECLASS_NOT))
   {
-  if (lengthptr != NULL)
-    (*lengthptr)++;
+  uint32_t op;
+  BOOL rhs_negated;
+  eclass_op_info rhs_op_info;
+
+  if (negated)
+    {
+    /* !(A juxtapose B)  ->  !A && !B */
+    op = ECL_AND;
+    rhs_negated = TRUE;
+    }
   else
-    *code++ = OP_ECLASS_NOT;
+    {
+    /* A juxtapose B  ->  A || B */
+    op = ECL_OR;
+    rhs_negated = FALSE;
+    }
+
+  /* An operand must follow the operator. */
+  if (!compile_class_operand(context, rhs_negated, &ptr, &code,
+                             &rhs_op_info, lengthptr))
+    return FALSE;
+
+  /* Convert infix to postfix (RPN). */
+  fold_binary(op, pop_info, &rhs_op_info, lengthptr);
+  if (lengthptr == NULL)
+    code = pop_info->code_start + pop_info->length;
   }
 
 PCRE2_ASSERT(lengthptr == NULL || code == start_code);
@@ -1912,11 +2315,41 @@ return TRUE;
 
 
 
+/* This function consumes unary prefix operators. */
+
+static BOOL
+compile_class_unary(eclass_context *context, BOOL negated,
+  uint32_t **pptr, PCRE2_UCHAR **pcode, eclass_op_info *pop_info,
+  PCRE2_SIZE *lengthptr)
+{
+uint32_t *ptr = *pptr;
+#ifdef PCRE2_DEBUG
+PCRE2_UCHAR *start_code = *pcode;
+#endif
+
+while (*ptr == META_ECLASS_NOT)
+  {
+  ++ptr;
+  negated = !negated;
+  }
+
+*pptr = ptr;
+/* Because it's a non-empty class, there must be an operand. */
+if (!compile_class_juxtaposition(context, negated, pptr, pcode,
+                                 pop_info, lengthptr))
+  return FALSE;
+
+PCRE2_ASSERT(lengthptr == NULL || *pcode == start_code);
+return TRUE;
+}
+
+
+
 /* This function consumes tightly-binding binary operators. */
 
 static BOOL
-compile_class_binary_tight(uint32_t options, uint32_t xoptions, uint32_t **pptr,
-  PCRE2_UCHAR **pcode, int *errorcodeptr, compile_block *cb,
+compile_class_binary_tight(eclass_context *context, BOOL negated,
+  uint32_t **pptr, PCRE2_UCHAR **pcode, eclass_op_info *pop_info,
   PCRE2_SIZE *lengthptr)
 {
 uint32_t *ptr = *pptr;
@@ -1925,26 +2358,43 @@ PCRE2_UCHAR *code = *pcode;
 PCRE2_UCHAR *start_code = *pcode;
 #endif
 
+/* See compile_class_binary_loose() for comments on compile-time folding of
+the "negated" flag. */
+
 /* Because it's a non-empty class, there must be an operand at the start. */
-if (!compile_class_unary(options, xoptions, &ptr, &code, errorcodeptr, cb,
-                         lengthptr))
+if (!compile_class_unary(context, negated, &ptr, &code, pop_info, lengthptr))
   return FALSE;
 
 while (*ptr == META_ECLASS_AND)
   {
-  uint32_t op = OP_ECLASS_AND;
+  uint32_t op;
+  BOOL rhs_negated;
+  eclass_op_info rhs_op_info;
+
+  if (negated)
+    {
+    /* !(A && B)  ->  !A || !B */
+    op = ECL_OR;
+    rhs_negated = TRUE;
+    }
+  else
+    {
+    /* A && B  ->  A && B */
+    op = ECL_AND;
+    rhs_negated = FALSE;
+    }
+
   ++ptr;
 
   /* An operand must follow the operator. */
-  if (!compile_class_unary(options, xoptions, &ptr, &code, errorcodeptr, cb,
-                           lengthptr))
+  if (!compile_class_unary(context, rhs_negated, &ptr, &code,
+                           &rhs_op_info, lengthptr))
     return FALSE;
 
   /* Convert infix to postfix (RPN). */
-  if (lengthptr != NULL)
-    (*lengthptr)++;
-  else
-    *code++ = op;
+  fold_binary(op, pop_info, &rhs_op_info, lengthptr);
+  if (lengthptr == NULL)
+    code = pop_info->code_start + pop_info->length;
   }
 
 PCRE2_ASSERT(lengthptr == NULL || code == start_code);
@@ -1959,8 +2409,8 @@ return TRUE;
 /* This function consumes loosely-binding binary operators. */
 
 static BOOL
-compile_class_binary_loose(uint32_t options, uint32_t xoptions, uint32_t **pptr,
-  PCRE2_UCHAR **pcode, int *errorcodeptr, compile_block *cb,
+compile_class_binary_loose(eclass_context *context, BOOL negated,
+  uint32_t **pptr, PCRE2_UCHAR **pcode, eclass_op_info *pop_info,
   PCRE2_SIZE *lengthptr)
 {
 uint32_t *ptr = *pptr;
@@ -1969,28 +2419,73 @@ PCRE2_UCHAR *code = *pcode;
 PCRE2_UCHAR *start_code = *pcode;
 #endif
 
+/* We really want to fold the negation operator, if at all possible, so that
+simple cases can be reduced down. In particular, in 8-bit no-UTF mode, we want
+to produce a fully-folded expression, so that we can guarantee not to emit any
+OP_ECLASS codes (in the same way that we never emit OP_XCLASS in this mode).
+
+This has the consequence that with a little ingenuity, we can in fact avoid
+emitting (nearly...) all cases of the "NOT" operator. Imagine that we have:
+    !(A ...
+We have parsed the preceding "!", and we are about to parse the "A" operand. We
+don't know yet whether there will even be a following binary operand! Both of
+these are possibilities for what follows:
+    !(A && B)
+    !(A)
+However, we can still fold the "!" into the "A" operand, because no matter what
+the following binary operator will be, we can produce an expression which is
+equivalent. */
+
 /* Because it's a non-empty class, there must be an operand at the start. */
-if (!compile_class_binary_tight(options, xoptions, &ptr, &code, errorcodeptr,
-                                cb, lengthptr))
+if (!compile_class_binary_tight(context, negated, &ptr, &code,
+                                pop_info, lengthptr))
   return FALSE;
 
 while (*ptr >= META_ECLASS_OR && *ptr <= META_ECLASS_XOR)
   {
-  uint32_t op = *ptr == META_ECLASS_OR ? OP_ECLASS_OR :
-                *ptr == META_ECLASS_SUB ? OP_ECLASS_SUB :
-                OP_ECLASS_XOR;
+  uint32_t op;
+  BOOL op_neg;
+  BOOL rhs_negated;
+  eclass_op_info rhs_op_info;
+
+  if (negated)
+    {
+    /* The whole expression is being negated; we respond by unconditionally
+    negating the LHS A, before seeing what follows. And hooray! We can recover,
+    no matter what follows. */
+    /* !(A || B)   ->  !A && !B                     */
+    /* !(A -- B)   ->  !(A && !B)    ->  !A || B    */
+    /* !(A XOR B)  ->  !(!A XOR !B)  ->  !A XNOR !B */
+    op = (*ptr == META_ECLASS_OR )? ECL_AND :
+         (*ptr == META_ECLASS_SUB)? ECL_OR  :
+         /*ptr == META_ECLASS_XOR*/ ECL_XOR;
+    op_neg = (*ptr == META_ECLASS_XOR);
+    rhs_negated = *ptr != META_ECLASS_SUB;
+    }
+  else
+    {
+    /* A || B   ->  A || B  */
+    /* A -- B   ->  A && !B */
+    /* A XOR B  ->  A XOR B */
+    op = (*ptr == META_ECLASS_OR )? ECL_OR  :
+         (*ptr == META_ECLASS_SUB)? ECL_AND :
+         /*ptr == META_ECLASS_XOR*/ ECL_XOR;
+    op_neg = FALSE;
+    rhs_negated = *ptr == META_ECLASS_SUB;
+    }
+
   ++ptr;
 
   /* An operand must follow the operator. */
-  if (!compile_class_binary_tight(options, xoptions, &ptr, &code, errorcodeptr,
-                                  cb, lengthptr))
+  if (!compile_class_binary_tight(context, rhs_negated, &ptr, &code,
+                                  &rhs_op_info, lengthptr))
     return FALSE;
 
   /* Convert infix to postfix (RPN). */
-  if (lengthptr != NULL)
-    (*lengthptr)++;
-  else
-    *code++ = op;
+  fold_binary(op, pop_info, &rhs_op_info, lengthptr);
+  if (op_neg) fold_negation(pop_info, lengthptr, FALSE);
+  if (lengthptr == NULL)
+    code = pop_info->code_start + pop_info->length;
   }
 
 PCRE2_ASSERT(lengthptr == NULL || code == start_code);
@@ -2010,20 +2505,12 @@ applications.
 
 The pptr will be left pointing at the matching META_CLASS_END. */
 
-BOOL
-PRIV(compile_class_nested)(uint32_t options, uint32_t xoptions,
-  uint32_t **pptr, PCRE2_UCHAR **pcode, int *errorcodeptr,
-  compile_block *cb, PCRE2_SIZE *lengthptr)
+static BOOL
+compile_eclass_nested(eclass_context *context, BOOL negated,
+  uint32_t **pptr, PCRE2_UCHAR **pcode,
+  eclass_op_info *pop_info, PCRE2_SIZE *lengthptr)
 {
-/* TODO: [EC] https://github.com/PCRE2Project/pcre2/issues/537
-We shall convert this recursive descent into a stack-based precedence parser.
-We shall optimise it, so that OP_CLASS/NCLASS are constant-folded.
-We shall potentially fold all the bitsets, so that there's only one bitset
-held by the OP_ECLASS. */
-
 uint32_t *ptr = *pptr;
-PCRE2_UCHAR *code = *pcode;
-BOOL negated;
 #ifdef PCRE2_DEBUG
 PCRE2_UCHAR *start_code = *pcode;
 #endif
@@ -2032,25 +2519,216 @@ PCRE2_UCHAR *start_code = *pcode;
 PCRE2_ASSERT(*ptr == (META_CLASS | CLASS_IS_ECLASS) ||
              *ptr == (META_CLASS_NOT | CLASS_IS_ECLASS));
 
-negated = *ptr++ == (META_CLASS_NOT | CLASS_IS_ECLASS);
+if (*ptr++ == (META_CLASS_NOT | CLASS_IS_ECLASS))
+  negated = !negated;
+
+(*pptr)++;
 
 /* Because it's a non-empty class, there must be an operand at the start. */
-if (!compile_class_binary_loose(options, xoptions, &ptr, &code, errorcodeptr,
-                                cb, lengthptr))
+if (!compile_class_binary_loose(context, negated, pptr, pcode,
+                                pop_info, lengthptr))
   return FALSE;
 
-if (negated)
+PCRE2_ASSERT(**pptr == META_CLASS_END);
+PCRE2_ASSERT(lengthptr == NULL || *pcode == start_code);
+return TRUE;
+}
+
+BOOL
+PRIV(compile_class_nested)(uint32_t options, uint32_t xoptions,
+  uint32_t **pptr, PCRE2_UCHAR **pcode, int *errorcodeptr,
+  compile_block *cb, PCRE2_SIZE *lengthptr)
+{
+eclass_context context;
+eclass_op_info op_info;
+PCRE2_SIZE previous_length = (lengthptr != NULL)? *lengthptr : 0;
+PCRE2_UCHAR *code = *pcode;
+PCRE2_UCHAR *previous;
+BOOL allbitsone = TRUE;
+
+context.needs_bitmap = FALSE;
+context.options = options;
+context.xoptions = xoptions;
+context.errorcodeptr = errorcodeptr;
+context.cb = cb;
+
+previous = code;
+*code++ = OP_ECLASS;
+code += LINK_SIZE;
+*code++ = 0;  /* Flags, currently zero. */
+if (!compile_eclass_nested(&context, FALSE, pptr, &code, &op_info, lengthptr))
+  return FALSE;
+
+if (lengthptr != NULL)
   {
-  if (lengthptr != NULL)
-    (*lengthptr)++;
-  else
-    *code++ = OP_ECLASS_NOT;
+  *lengthptr += code - previous;
+  code = previous;
+  /* (*lengthptr - previous_length) now holds the amount of buffer that
+  we require to make the call to compile_class_nested() with
+  lengthptr = NULL, and including the (1+LINK_SIZE+1) that we write out
+  before that call. */
   }
 
-PCRE2_ASSERT(*ptr == META_CLASS_END);
-PCRE2_ASSERT(lengthptr == NULL || code == start_code);
+/* Do some useful counting of what's in the bitmap. */
+for (int i = 0; i < 8; i++)
+  if (op_info.bits.classwords[i] != 0xffffffff)
+    {
+    allbitsone = FALSE;
+    break;
+    }
 
-*pptr = ptr;
+/* After constant-folding the extended class syntax, it may turn out to be
+a simple class after all. In that case, we can unwrap it from the
+OP_ECLASS container - and in fact, we must do so, because in 8-bit
+no-Unicode mode the matcher is compiled without support for OP_ECLASS. */
+
+#ifndef SUPPORT_WIDE_CHARS
+PCRE2_ASSERT(op_info.op_single_type != 0);
+#else
+if (op_info.op_single_type != 0)
+#endif
+  {
+  /* Rewind back over the OP_ECLASS. */
+  code = previous;
+
+  /* If the bits are all ones, and the "high characters" are all matched
+  too, we use a special-cased encoding of OP_ALLANY. */
+
+  if (op_info.op_single_type == ECL_ANY && allbitsone)
+    {
+    /* Advancing code means rewinding lengthptr, at this point. */
+    if (lengthptr != NULL) *lengthptr -= 1;
+    *code++ = OP_ALLANY;
+    }
+
+  /* If the high bits are all matched / all not-matched, then we emit an
+  OP_NCLASS/OP_CLASS respectively. */
+
+  else if (op_info.op_single_type == ECL_ANY ||
+           op_info.op_single_type == ECL_NONE)
+    {
+    PCRE2_SIZE required_len = 1 + (32 / sizeof(PCRE2_UCHAR));
+
+    if (lengthptr != NULL)
+      {
+      if (required_len > (*lengthptr - previous_length))
+      *lengthptr = previous_length + required_len;
+      }
+
+    /* Advancing code means rewinding lengthptr, at this point. */
+    if (lengthptr != NULL) *lengthptr -= required_len;
+    *code++ = (op_info.op_single_type == ECL_ANY)? OP_NCLASS : OP_CLASS;
+    memcpy(code, op_info.bits.classbits, 32);
+    code += 32 / sizeof(PCRE2_UCHAR);
+    }
+
+  /* Otherwise, we have an ECL_XCLASS, so we have the OP_XCLASS data
+  there, but, we pulled out its bitmap into op_info, so now we have to
+  put that back into the OP_XCLASS. */
+
+  else
+    {
+#ifndef SUPPORT_WIDE_CHARS
+    PCRE2_DEBUG_UNREACHABLE();
+#else
+    BOOL need_map = context.needs_bitmap;
+    PCRE2_SIZE required_len;
+
+    PCRE2_ASSERT(op_info.op_single_type == ECL_XCLASS);
+    required_len = op_info.length + (need_map? 32/sizeof(PCRE2_UCHAR) : 0);
+
+    if (lengthptr != NULL)
+      {
+      /* Don't unconditionally request all the space we need - we may
+      already have asked for more during processing of the ECLASS. */
+      if (required_len > (*lengthptr - previous_length))
+        *lengthptr = previous_length + required_len;
+
+      /* The code we write out here won't be ignored, even during the
+      (lengthptr != NULL) phase, because if there's a following quantifier
+      it will peek backwards. So we do have to write out a (truncated)
+      OP_XCLASS, even on this branch. */
+      *lengthptr -= 1 + LINK_SIZE + 1;
+      *code++ = OP_XCLASS;
+      PUT(code, 0, 1 + LINK_SIZE + 1);
+      code += LINK_SIZE;
+      *code++ = 0;
+      }
+    else
+      {
+      PCRE2_UCHAR *rest;
+      PCRE2_SIZE rest_len;
+      PCRE2_UCHAR flags;
+
+      /* 1 unit: OP_XCLASS | LINK_SIZE units | 1 unit: flags | ...rest */
+      PCRE2_ASSERT(op_info.length >= 1 + LINK_SIZE + 1);
+      rest = op_info.code_start + 1 + LINK_SIZE + 1;
+      rest_len = (op_info.code_start + op_info.length) - rest;
+
+      /* First read any data we use, before memmove splats it. */
+      flags = op_info.code_start[1 + LINK_SIZE];
+      PCRE2_ASSERT((flags & XCL_MAP) == 0);
+
+      /* Next do the memmove before any writes. */
+      memmove(code + 1 + LINK_SIZE + 1 + (need_map? 32/sizeof(PCRE2_UCHAR) : 0),
+              rest, CU2BYTES(rest_len));
+
+      /* Finally write the header data. */
+      *code++ = OP_XCLASS;
+      PUT(code, 0, (int)required_len);
+      code += LINK_SIZE;
+      *code++ = flags | (need_map? XCL_MAP : 0);
+      if (need_map)
+        {
+        memcpy(code, op_info.bits.classbits, 32);
+        code += 32 / sizeof(PCRE2_UCHAR);
+        }
+      code += rest_len;
+      }
+#endif /* SUPPORT_WIDE_CHARS */
+    }
+  }
+
+/* Otherwise, we're going to keep the OP_ECLASS. However, again we need
+to do some adjustment to insert the bitmap if we have one. */
+
+#ifdef SUPPORT_WIDE_CHARS
+else
+  {
+  BOOL need_map = context.needs_bitmap;
+  PCRE2_SIZE required_len =
+    1 + LINK_SIZE + 1 + (need_map? 32/sizeof(PCRE2_UCHAR) : 0) + op_info.length;
+
+  if (lengthptr != NULL)
+    {
+    if (required_len > (*lengthptr - previous_length))
+      *lengthptr = previous_length + required_len;
+
+    /* As for the XCLASS branch above, we do have to write out a dummy
+    OP_ECLASS, because of the backwards peek by the quantifier code. Write
+    out a (truncated) OP_ECLASS, even on this branch. */
+    *lengthptr -= 1 + LINK_SIZE + 1;
+    *code++ = OP_ECLASS;
+    PUT(code, 0, 1 + LINK_SIZE + 1);
+    code += LINK_SIZE;
+    *code++ = 0;
+    }
+  else
+    {
+    if (need_map)
+      {
+      PCRE2_UCHAR *map_start = previous + 1 + LINK_SIZE + 1;
+      previous[1 + LINK_SIZE] |= ECL_MAP;
+      memmove(map_start + 32/sizeof(PCRE2_UCHAR), map_start,
+              CU2BYTES(code - map_start));
+      memcpy(map_start, op_info.bits.classbits, 32);
+      code += 32 / sizeof(PCRE2_UCHAR);
+      }
+    PUT(previous, 1, (int)(code - previous));
+    }
+  }
+#endif /* SUPPORT_WIDE_CHARS */
+
 *pcode = code;
 return TRUE;
 }

@@ -39,11 +39,8 @@ POSSIBILITY OF SUCH DAMAGE.
 */
 
 
-#if defined(HAVE_CONFIG_H) && !defined(PCRE2_AMALGAMETE)
-#include "config.h"
-#endif
-
 #include "pcre2_internal.h"
+
 
 
 /*************************************************
@@ -384,10 +381,12 @@ while (TRUE)
 #endif
     break;
 
+#ifdef SUPPORT_WIDE_CHARS
     case OP_XCLASS:
     case OP_ECLASS:
     cc += GET(cc, 1);
     break;
+#endif
 
     case OP_MARK:
     case OP_COMMIT_ARG:
