@@ -236,4 +236,4 @@ return executable_sizes[0] + executable_sizes[1] + executable_sizes[2];
 
 #endif // INCLUDED_FROM_PCRE2_JIT_COMPILE
 
-/* End of pcre2_jit_misc.c */
+/* End of pcre2_jit_misc_inc.h */

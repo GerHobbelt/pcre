@@ -204,4 +204,4 @@ return match_data->rc;
 
 #endif // INCLUDED_FROM_PCRE2_JIT_COMPILE
 
-/* End of pcre2_jit_match.c */
+/* End of pcre2_jit_match_inc.h */
