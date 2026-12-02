@@ -171,7 +171,7 @@ only if it is not already set. */
 #  endif
 #endif
 #ifndef PCRE2_EXP_DEFN
-#  define PCRE2_EXP_DEFN		
+#  define PCRE2_EXP_DEFN
 #endif
 
 

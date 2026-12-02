@@ -3696,7 +3696,7 @@ if (frtype == FR_LIBZ)
   zng_gzclose(ingz);
   }
 else
-#elif defined SUPPORT_LIBZ 
+#elif defined SUPPORT_LIBZ
 if (frtype == FR_LIBZ)
   {
   if (rc == 3)

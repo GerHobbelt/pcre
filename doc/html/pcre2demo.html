@@ -75,6 +75,8 @@ to be modified. */
 #include &lt;string.h&gt;
 #include &lt;pcre2.h&gt;
 
+#include "monolithic_examples.h"
+
 
 /**************************************************************************
 * Here is the program. The API includes the concept of "contexts" for     *
@@ -84,12 +86,18 @@ to be modified. */
 * always passing NULL where a context could be given.                     *
 **************************************************************************/
 
-int main(int argc, char **argv)
+
+
+#if defined(BUILD_MONOLITHIC)
+#define main      pcre2_demo_main
+#endif
+
+int main(int argc, const char** argv)
 {
 pcre2_code *re;
 PCRE2_SPTR pattern;     /* PCRE2_SPTR is a pointer to unsigned code units of */
 PCRE2_SPTR subject;     /* the appropriate width (in this case, 8 bits). */
-PCRE2_SPTR name_table;
+PCRE2_SPTR name_table = 0;
 
 int errornumber;
 int find_all, caseless_match;

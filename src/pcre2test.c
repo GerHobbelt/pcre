@@ -406,13 +406,13 @@ these inclusions should not be changed. */
 #undef   PCRE2_SUFFIX
 #endif   /* SUPPORT_PCRE2_32 */
 
-#ifndef PCRE2_AMALGAMETE 
+#ifndef PCRE2_AMALGAMETE
 
 #ifndef PCRE2_SUFFIX
 #define PCRE2_SUFFIX(a) a
 #endif
 
-#endif   // PCRE2_AMALGAMETE 
+#endif   // PCRE2_AMALGAMETE
 
 /* We need to be able to check input text for UTF-8 validity, whatever code
 widths are actually available, because the input to pcre2test is always in
@@ -421,7 +421,7 @@ code units. */
 
 extern int valid_utf(PCRE2_SPTR8, PCRE2_SIZE, PCRE2_SIZE*);
 
-#ifndef PCRE2_AMALGAMETE 
+#ifndef PCRE2_AMALGAMETE
 
 #define  PCRE2_CODE_UNIT_WIDTH 8
 #undef   PCRE2_SPTR
@@ -430,7 +430,7 @@ extern int valid_utf(PCRE2_SPTR8, PCRE2_SIZE, PCRE2_SIZE*);
 #undef   PCRE2_CODE_UNIT_WIDTH
 #undef   PCRE2_SPTR
 
-#endif    // PCRE2_AMALGAMETE 
+#endif    // PCRE2_AMALGAMETE
 
 /* If we have 8-bit support, default to it; if there is also 16-or 32-bit
 support, it can be selected by a command-line option. If there is no 8-bit
@@ -8927,7 +8927,7 @@ if (dat_datctl.replacement[0] != 0)
     if (HASUTF8EXTRALEN(c)) { GETUTF8INC(c, pr); }
 
 #ifdef SUPPORT_PCRE2_8
-    if (test_mode == PCRE8_MODE) 
+    if (test_mode == PCRE8_MODE)
 	  r8 += ord_to_utf8(c, r8);
 #endif
 
